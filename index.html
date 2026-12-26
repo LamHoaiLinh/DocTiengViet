@@ -20,6 +20,20 @@ textarea{flex:1;resize:none;border:0;background:transparent;padding:6px 3px;line
 #drums{background:linear-gradient(transparent 40%,var(--bg) 40% 60%,transparent);text-align:center;color:var(--a);font-weight:700;margin-bottom:15px}#colors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 22px}#colors button{color:white;font-size:14px;padding:12px 1px}#colors [aria-pressed=true]{outline:2px solid #182943;outline-offset:2px}
 p{font-size:14px}#warning{color:#a32721}body.active header{display:none}body.active #stage{min-height:65svh;display:flex;flex-direction:column;justify-content:center}body.active #clock{font-size:clamp(76px,21vw,165px)}
 @media(max-width:500px){section,#stage{padding:14px}button{font-size:15px;padding:10px}body{padding:14px 9px}.row{gap:2px}.modes label{font-size:13px}header small{font-size:12px}}
+/* Keep editing controls compact and make room above the mobile keyboard. */
+#taskActions{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+#taskActions button{padding:9px 10px;white-space:nowrap;font-size:14px}
+#count{flex-shrink:0}
+.row textarea{min-width:0;scroll-margin-block:24px}
+.row .paste{display:none;flex:none;font-size:12px;padding:7px 6px;white-space:nowrap}
+.row.editing .paste{display:block}
+.row .timeButton,.row .del{flex:none}
+#prefs{max-height:90vh;max-height:90dvh;overflow-y:auto}
+#backup{border-top:1px solid #e4e9f2;margin:16px 0;padding:12px 0 0}
+#backup small{margin-top:8px}
+#pasteText{display:block;box-sizing:border-box;width:100%;min-height:100px;padding:10px;border:1px solid #d8dfeb;border-radius:12px;background:white;margin:12px 0;overflow:auto}
+body{padding-bottom:calc(60px + var(--keyboard,0px))}
+@media(max-width:360px){#taskActions button{padding:8px 6px;font-size:13px}#count{font-size:12px}}
 </style>
 <header><div class="flex"><svg viewBox="0 0 30 30"><path d="M3 12v6m6-11v16M15 2v26m6-20v14m6-10v6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div><b>Võ lệnh</b><small>Ôn thi Vovinam</small></div></div><button id="settings">⚙ Cài đặt</button></header>
 <div id="warning" role="alert"></div>
@@ -35,13 +49,14 @@ p{font-size:14px}#warning{color:#a32721}body.active header{display:none}body.act
 </div><small id="hint"></small></section>
 <section><div class="flex between"><h2>Tác vụ</h2><button id="create" class="primary">＋ Thêm tác vụ</button></div>
 <select id="tasks" aria-label="Chọn tác vụ"></select>
-<div class="flex between"><small id="count"></small><button id="rename">Đổi tên</button></div>
+<div class="flex between"><small id="count"></small><div id="taskActions"><button id="rename">Đổi tên</button><button id="allTime">Đổi giờ tất cả</button></div></div>
 <div id="rows"></div><button id="add">＋ Thêm dòng</button></section>
 <small>Lưu tự động trên trình duyệt này. Khi tập, hãy mở âm lượng và giữ trang ở phía trước.</small>
 </fieldset>
 <dialog id="naming"><form id="form"><h2 id="titleName"></h2><input type="text" id="nameInput" required maxlength="80" placeholder="Ví dụ – Phản đòn tay"><div class="flex"><button type="button" onclick="this.closest('dialog').close()">Hủy</button><button class="primary">Lưu</button></div></form></dialog>
-<dialog id="prefs"><h2>Cài đặt</h2><p>Thời gian mặc định cho dòng mới</p><button id="defaultTime"></button><p>Tông màu</p><div id="colors"></div><p>Giọng đọc tiếng Việt</p><select id="voice"></select><div class="flex"><button id="test">Nghe thử</button><button class="primary" id="done">Xong</button></div></dialog>
-<dialog id="time"><h2>Thời gian thực hiện</h2><div style="display:flex;text-align:center;margin-top:16px"><span style="flex:1">Phút</span><span style="flex:1">Giây</span></div>
+<dialog id="prefs"><h2>Cài đặt</h2><p>Thời gian mặc định cho dòng mới</p><button id="defaultTime"></button><p>Tông màu</p><div id="colors"></div><p>Giọng đọc tiếng Việt</p><select id="voice"></select><div id="backup"><h2>Sao lưu dữ liệu</h2><div class="flex" style="margin-top:10px"><button id="exportJson">Xuất JSON</button><button id="importJson">Nhập JSON</button></div><input type="file" id="importFile" accept=".json,application/json" hidden><small id="backupStatus" role="status">Sao lưu toàn bộ tác vụ, thời gian và cài đặt.</small></div><div class="flex"><button id="test">Nghe thử</button><button class="primary" id="done">Xong</button></div></dialog>
+<dialog id="pasteDialog"><h2>Dán khẩu lệnh</h2><p>Chạm giữ ô bên dưới, chọn Dán trong menu của thiết bị rồi xác nhận.</p><textarea id="pasteText" rows="3" placeholder="Dán nội dung tại đây"></textarea><div class="flex"><button id="cancelPaste">Hủy</button><button id="confirmPaste" class="primary">Xác nhận</button></div></dialog>
+<dialog id="time"><h2 id="timeTitle">Thời gian thực hiện</h2><small id="timeScope" hidden></small><div style="display:flex;text-align:center;margin-top:16px"><span style="flex:1">Phút</span><span style="flex:1">Giây</span></div>
 <div id="drums" class="flex"><div class="wheel"></div>•<div class="wheel"></div></div>
 <div class="flex"><button onclick="this.closest('dialog').close()">Hủy</button><button class="primary" id="apply">Xác nhận</button></div></dialog>
 <script>
@@ -66,19 +81,35 @@ wheels.forEach((w,i)=>{
  w.tabIndex=0;w.setAttribute('aria-label',i?'Giây':'Phút')
  for(let j=0;j<60;j++){let d=document.createElement('div');d.textContent=pad(j);d.onclick=()=>w.scrollTop=j*44;w.append(d)}
 })
-function choose(obj){
+function choose(obj, apply=null){
+ const all=typeof apply==='function'
+ $('timeTitle').textContent=all?'Đổi thời gian tất cả dòng':'Thời gian thực hiện'
+ $('timeScope').hidden=!all
+ $('timeScope').textContent=all?task().name+' · '+task().rows.length+' dòng':''
  $('time').showModal()
  wheels[0].scrollTop=Math.floor(obj.t/60)*44;wheels[1].scrollTop=obj.t%60*44
  $('apply').onclick=()=>{
  const [m,s]=wheels.map(w=>Math.min(59,Math.max(0,Math.round(w.scrollTop/44))))
- obj.t=Math.max(1,m*60+s);save();$('time').close();render();$('defaultTime').textContent=fmt(db.t)}
+ const value=Math.max(1,m*60+s)
+ if(all)apply(value);else obj.t=value
+ save();$('time').close()
+ // Update only the duration labels, preserving list position and input elements.
+ task().rows.forEach((r,i)=>{const button=$('rows').children[i]?.querySelector('.timeButton');if(button)button.textContent=fmt(r.t)})
+ preview();$('defaultTime').textContent=fmt(db.t)
+ }
 }
 $('defaultTime').onclick=()=>choose(db)
+$('allTime').onclick=()=>{
+ const selected=task()
+ if(!selected.rows.length)return
+ choose({t:selected.rows[0].t},t=>selected.rows.forEach(r=>{r.t=t}))
+}
 const modes=[...document.querySelectorAll('[name=mode]')]
 modes.forEach((m,i)=>m.onchange=()=>{db.mode=i;save();preview()})
 function preview(){
  const list=valid(),first=list[0]
  $('count').textContent=list.length+' khẩu lệnh'
+ $('allTime').disabled=!task().rows.length
  modes[db.mode].checked=true
  $('hint').textContent=['Đọc từ trên xuống, mỗi dòng một lần.','Đảo thứ tự, mỗi dòng đúng một lần.','Có thể lặp lại bất kỳ dòng nào đến khi bạn bấm Dừng.'][db.mode]
  $('status').textContent='SẴN SÀNG  ·  '+list.length+' KHẨU LỆNH'
@@ -87,24 +118,99 @@ function preview(){
  $('play').disabled=!first;$('bar').style.width='100%'
 }
 function fit(el){el.style.height='auto';el.style.height=el.scrollHeight+'px'}
-function render(){
- $('tasks').replaceChildren(...db.tasks.map((t,i)=>new Option(t.name,i)));$('tasks').selectedIndex=db.index
- $('rows').replaceChildren()
- task().rows.forEach((r,i)=>{
+let editingRow=null,pasteTarget=null
+function setEditing(div){
+ if(editingRow===div)return
+ if(editingRow){editingRow.classList.remove('editing');fit(editingRow.querySelector('textarea'))}
+ editingRow=div
+ if(div){div.classList.add('editing');fit(div.querySelector('textarea'))}
+}
+function clearEditingOutside(e){
+ if(editingRow&&!editingRow.contains(e.target)&&!$('pasteDialog').open)setEditing(null)
+}
+document.addEventListener('pointerdown',clearEditingOutside)
+document.addEventListener('focusin',clearEditingOutside)
+function keepVisible(input,center=false){
+ if(!input?.isConnected||document.activeElement!==input)return
+ const vv=window.visualViewport, top=vv?.offsetTop||0, height=vv?.height||window.innerHeight
+ const rect=input.getBoundingClientRect()
+ if(center||rect.top<top+20||rect.bottom>top+height-28)
+  window.scrollBy({top:rect.top-top-(height-rect.height)/2,behavior:'instant'})
+}
+function focusRow(input){
+ // Focus directly in the tap event (required by the iPhone keyboard).
+ input.focus({preventScroll:true})
+ if(document.activeElement===input){
+  input.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
+  requestAnimationFrame(()=>keepVisible(input,true))
+  setTimeout(()=>keepVisible(input),350)
+  setTimeout(()=>keepVisible(input),650)
+ }
+}
+function resizeForKeyboard(){
+ const vv=window.visualViewport
+ document.body.style.setProperty('--keyboard',Math.max(0,window.innerHeight-(vv?.height||window.innerHeight))+'px')
+ if(document.activeElement?.matches('#rows textarea'))keepVisible(document.activeElement)
+}
+window.visualViewport?.addEventListener('resize',resizeForKeyboard)
+function insertClipboard(input,text,start,end){
+ if(!input.isConnected||active)return
+ input.setRangeText(text,start,end,'end')
+ input.dispatchEvent(new Event('input',{bubbles:true}))
+ focusRow(input)
+}
+async function pasteInto(input){
+ const start=input.selectionStart,end=input.selectionEnd
+ try{
+  if(!navigator.clipboard?.readText)throw Error()
+  const text=await navigator.clipboard.readText()
+  if(!text){alert('Bộ nhớ tạm chưa có nội dung văn bản.');focusRow(input);return}
+  insertClipboard(input,text,start,end)
+ }catch{
+  if(!input.isConnected||active)return
+  pasteTarget={input,start,end}
+  $('pasteText').value=''
+  $('pasteDialog').showModal()
+  $('pasteText').focus()
+ }
+}
+$('cancelPaste').onclick=()=>$('pasteDialog').close()
+$('confirmPaste').onclick=()=>{
+ const target=pasteTarget,text=$('pasteText').value
+ $('pasteDialog').close()
+ if(target&&text)insertClipboard(target.input,text,target.start,target.end)
+}
+$('pasteDialog').onclose=()=>{pasteTarget=null}
+function appendRow(r,i){
  const div=document.createElement('div');div.className='row'
- div.innerHTML='<span></span><textarea rows="1" placeholder="Nhập khẩu lệnh"></textarea><button></button><button class="del">×</button>'
- const [n,input,time,del]=div.children;n.textContent=i+1;input.value=r.text;time.textContent=fmt(r.t)
- input.setAttribute('aria-label','Khẩu lệnh '+(i+1));del.setAttribute('aria-label','Xóa dòng '+(i+1))
+ div.innerHTML='<span></span><textarea rows="1" placeholder="Nhập khẩu lệnh"></textarea><button class="paste" type="button">Dán</button><button class="timeButton"></button><button class="del">×</button>'
+ const [n,input,paste,time,del]=div.children;n.textContent=i+1;input.value=r.text;time.textContent=fmt(r.t)
+ input.setAttribute('aria-label','Khẩu lệnh '+(i+1));del.setAttribute('aria-label','Xóa dòng '+(i+1));paste.setAttribute('aria-label','Dán vào dòng '+(i+1))
+ input.onfocus=()=>setEditing(div)
  input.oninput=()=>{r.text=input.value;fit(input);save();preview()}
+ paste.onmousedown=e=>e.preventDefault()
+ paste.onclick=()=>pasteInto(input)
  time.onclick=()=>choose(r)
  del.onclick=()=>{if(!r.text||confirm('Xóa dòng '+(i+1)+'?')){task().rows.splice(i,1);save();render()}}
  $('rows').append(div);fit(input)
- });preview()
+ return input
 }
-window.onresize=()=>document.querySelectorAll('textarea').forEach(fit)
+function render(){
+ setEditing(null)
+ $('tasks').replaceChildren(...db.tasks.map((t,i)=>new Option(t.name,i)));$('tasks').selectedIndex=db.index
+ $('rows').replaceChildren()
+ task().rows.forEach(appendRow);preview()
+}
+window.onresize=()=>document.querySelectorAll('#rows textarea').forEach(fit)
 $('tasks').onchange=e=>{db.index=e.target.selectedIndex;save();render()}
 const blank=()=>({text:'',t:db.t})
-$('add').onclick=()=>{task().rows.push(blank());save();render();$('rows').lastChild.children[1].focus()}
+$('add').onclick=()=>{
+ const r=blank(),i=task().rows.push(r)-1
+ save()
+ // Append in place so the browser keeps the current scroll position.
+ const input=appendRow(r,i)
+ preview();focusRow(input)
+}
 function naming(create){
  $('titleName').textContent=create?'Thêm tác vụ':'Đổi tên tác vụ'
  $('nameInput').value=create?'':task().name;$('naming').showModal()
@@ -112,7 +218,7 @@ function naming(create){
  e.preventDefault();const name=$('nameInput').value.trim();if(!name)return
  if(create)db.index=db.tasks.push({name,rows:Array.from({length:3},blank)})-1
  else task().name=name
- $('naming').close();save();render();if(create)$('rows').firstChild.children[1].focus()}
+ $('naming').close();save();render();if(create)focusRow($('rows').firstChild.children[1])}
 }
 $('create').onclick=()=>naming(true);$('rename').onclick=()=>naming(false)
 const synth=window.speechSynthesis
@@ -123,7 +229,53 @@ function loadVoices(){
 }
 if(synth)synth.onvoiceschanged=loadVoices
 $('voice').onchange=e=>{db.voice=e.target.value;save()}
-$('settings').onclick=()=>{loadVoices();$('defaultTime').textContent=fmt(db.t);$('prefs').showModal()}
+function backupData(){return JSON.stringify({format:'voLenh',version:1,...db},null,2)}
+function decodeBackup(raw){
+ const data=JSON.parse(raw)
+ const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
+ const duration=v=>integer(v,1,3599)
+ if(!data||typeof data!=='object'||Array.isArray(data)||
+    (data.format!==undefined&&(data.format!=='voLenh'||data.version!==1))||
+    !Array.isArray(data.tasks)||!data.tasks.length||
+    !duration(data.t)||!integer(data.index,0,data.tasks.length-1)||
+    !integer(data.color,0,themes.length-1)||!integer(data.mode,0,2)||typeof data.voice!=='string')
+  throw Error('Tệp không đúng định dạng sao lưu Võ lệnh.')
+ const tasks=data.tasks.map(t=>{
+  if(!t||typeof t.name!=='string'||!t.name.trim()||!Array.isArray(t.rows))throw Error('Tác vụ không hợp lệ.')
+  return {name:t.name,rows:t.rows.map(r=>{
+   if(!r||typeof r.text!=='string'||!duration(r.t))throw Error('Khẩu lệnh hoặc thời gian không hợp lệ.')
+   return {text:r.text,t:r.t}
+  })}
+ })
+ return {index:data.index,t:data.t,color:data.color,mode:data.mode,voice:data.voice,tasks}
+}
+function backupStatus(text){$('backupStatus').textContent=text}
+$('exportJson').onclick=()=>{
+ const d=new Date(),date=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
+ const blob=new Blob([backupData()],{type:'application/json;charset=utf-8'})
+ const url=URL.createObjectURL(blob),a=document.createElement('a')
+ a.href=url;a.download='VoLenh-'+date+'.json';document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),60000)
+ backupStatus('Đã tạo tệp sao lưu JSON. Kiểm tra mục Tải về của trình duyệt.')
+}
+$('importJson').onclick=()=>{$('importFile').value='';$('importFile').click()}
+$('importFile').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ try{
+  const data=decodeBackup(await file.text())
+  const rows=data.tasks.reduce((n,t)=>n+t.rows.length,0)
+  if(!confirm('Nhập '+data.tasks.length+' tác vụ, '+rows+' dòng khẩu lệnh? Dữ liệu và cài đặt hiện tại sẽ được thay thế. Bạn có thể hủy và Xuất JSON để sao lưu trước.')){
+   backupStatus('Đã hủy nhập. Giữ nguyên dữ liệu hiện tại.');return
+  }
+  // Save before switching the in-memory data so quota failures preserve the old list.
+  localStorage.voLenh=JSON.stringify(data)
+  db=data;cancel();theme();render();loadVoices();$('defaultTime').textContent=fmt(db.t)
+  backupStatus('Đã nhập thành công '+data.tasks.length+' tác vụ và '+rows+' dòng.')
+ }catch(err){backupStatus('Không nhập được JSON: '+err.message+'. Dữ liệu hiện tại được giữ nguyên.')}
+ finally{e.target.value=''}
+}
+$('settings').onclick=()=>{loadVoices();$('defaultTime').textContent=fmt(db.t);backupStatus('Sao lưu toàn bộ tác vụ, thời gian và cài đặt.');$('prefs').showModal()}
 $('done').onclick=()=>$('prefs').close()
 $('prefs').onclose=()=>{if(!active)cancel()}
 let token=0,utter,watch,interval,active=false,paused=false,reading=false,queue,pos,row,left,end,lock
