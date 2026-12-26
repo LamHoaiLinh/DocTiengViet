@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Võ lệnh • Ôn thi Vovinam</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:840px;padding:20px 14px 60px;font:16px/1.45 system-ui;color:#15243c;background:var(--bg)}header,.flex,.row{display:flex;align-items:center;gap:9px}header,.between{justify-content:space-between}header{margin-bottom:22px}b{font-size:21px}small{display:block;color:#596881}svg{background:var(--a);border-radius:14px;padding:9px;width:46px;height:46px}
+button,input,textarea,select{font:inherit;color:inherit;min-width:0}button,select{background:white;border:1px solid #d8dfeb;border-radius:12px;padding:10px 13px;cursor:pointer;font-weight:600}button:active{transform:scale(.97)}button:hover{filter:brightness(.96)}.primary{background:var(--a);color:white;border-color:transparent}
+section,dialog{background:white;border-radius:22px;padding:18px;border:1px solid #142d5212;box-shadow:0 5px 22px #122b5108;margin-bottom:16px}
+#stage{background:linear-gradient(125deg,#101d34,var(--a));color:white;text-align:center;padding:22px;position:relative;overflow:hidden}
+#stage:before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(circle at 105% 0,transparent 0 21px,#ffffff0c 22px 23px);pointer-events:none}
+#status{font-size:14px;letter-spacing:.05em;font-weight:600;color:#fff}
+#clock{font:bold clamp(70px,16vw,126px)/1.15 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.045em;margin:6px auto 16px}
+h1{font-size:clamp(21px,4vw,32px);margin:16px 0 0;overflow-wrap:anywhere}h2{font-size:18px;margin:0}#stage button{flex:1;padding:14px 4px;color:#12213b;border:0}#stage #stop{background:#101d3477;color:white;border:1px solid #ffffff70}
+.track{height:5px;border-radius:6px;background:#ffffff35;margin:0 0 22px;overflow:hidden}#bar{background:#ffcf69;height:100%}
+fieldset{border:0;padding:0;margin:0;min-width:0}.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:13px}label{cursor:pointer}.modes label{border:1px solid #dbe1ec;border-radius:12px;text-align:center;padding:10px 2px;font-size:14px;font-weight:600}.modes label:has(:checked){background:var(--bg);border-color:var(--a);color:var(--a)}input{accent-color:var(--a)}.modes input{display:block;margin:2px auto 6px;width:17px;height:17px}
+#hint{margin-top:10px}.row{border-top:1px solid #e4e9f2;padding:10px 0;gap:5px}.row span{color:#667791;font-size:13px;width:21px}.row button{padding:10px 7px;color:var(--a);background:var(--bg);font-variant-numeric:tabular-nums;border:0}.row .del{background:none;color:#68778d;font-size:21px}.row.current{background:var(--bg)}
+textarea{flex:1;resize:none;border:0;background:transparent;padding:6px 3px;line-height:22px;overflow:hidden}#rows{margin-top:14px}#add{width:100%;border:dashed 1px var(--a);color:var(--a)}select{width:100%;margin:12px 0}dialog{margin:auto;width:min(94%,420px);color:inherit}dialog::backdrop{background:#08152899}dialog input[type=text]{width:100%;border:1px solid #ccc;padding:12px;border-radius:10px;margin:16px 0}dialog .flex button{flex:1}
+.wheel{height:220px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:88px 0;overscroll-behavior:contain;flex:1;mask-image:linear-gradient(transparent,black 40% 60%,transparent)}.wheel div{height:44px;scroll-snap-align:center;font-size:26px;cursor:pointer}
+#drums{background:linear-gradient(transparent 40%,var(--bg) 40% 60%,transparent);text-align:center;color:var(--a);font-weight:700;margin-bottom:15px}#colors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 22px}#colors button{color:white;font-size:14px;padding:12px 1px}#colors [aria-pressed=true]{outline:2px solid #182943;outline-offset:2px}
+p{font-size:14px}#warning{color:#a32721}body.active header{display:none}body.active #stage{min-height:65svh;display:flex;flex-direction:column;justify-content:center}body.active #clock{font-size:clamp(76px,21vw,165px)}
+@media(max-width:500px){section,#stage{padding:14px}button{font-size:15px;padding:10px}body{padding:14px 9px}.row{gap:2px}.modes label{font-size:13px}header small{font-size:12px}}
+</style>
+<header><div class="flex"><svg viewBox="0 0 30 30"><path d="M3 12v6m6-11v16M15 2v26m6-20v14m6-10v6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div><b>Võ lệnh</b><small>Ôn thi Vovinam</small></div></div><button id="settings">⚙ Cài đặt</button></header>
+<div id="warning" role="alert"></div>
+<section id="stage">
+<div id="status"></div><h1 id="cue"></h1><div id="clock"></div><div class="track"><div id="bar"></div></div>
+<div class="flex"><button id="play">▶ Bắt đầu</button><button id="stop" hidden>■ Dừng</button></div>
+</section>
+<fieldset id="edit">
+<section><h2>Chế độ đọc</h2><div class="modes">
+<label><input type="radio" name="mode">Lần lượt</label>
+<label><input type="radio" name="mode">Ngẫu nhiên<br>không trùng</label>
+<label><input type="radio" name="mode">Ngẫu nhiên<br>có trùng</label>
+</div><small id="hint"></small></section>
+<section><div class="flex between"><h2>Tác vụ</h2><button id="create" class="primary">＋ Thêm tác vụ</button></div>
+<select id="tasks" aria-label="Chọn tác vụ"></select>
+<div class="flex between"><small id="count"></small><button id="rename">Đổi tên</button></div>
+<div id="rows"></div><button id="add">＋ Thêm dòng</button></section>
+<small>Lưu tự động trên trình duyệt này. Khi tập, hãy mở âm lượng và giữ trang ở phía trước.</small>
+</fieldset>
+<dialog id="naming"><form id="form"><h2 id="titleName"></h2><input type="text" id="nameInput" required maxlength="80" placeholder="Ví dụ – Phản đòn tay"><div class="flex"><button type="button" onclick="this.closest('dialog').close()">Hủy</button><button class="primary">Lưu</button></div></form></dialog>
+<dialog id="prefs"><h2>Cài đặt</h2><p>Thời gian mặc định cho dòng mới</p><button id="defaultTime"></button><p>Tông màu</p><div id="colors"></div><p>Giọng đọc tiếng Việt</p><select id="voice"></select><div class="flex"><button id="test">Nghe thử</button><button class="primary" id="done">Xong</button></div></dialog>
+<dialog id="time"><h2>Thời gian thực hiện</h2><div style="display:flex;text-align:center;margin-top:16px"><span style="flex:1">Phút</span><span style="flex:1">Giây</span></div>
+<div id="drums" class="flex"><div class="wheel"></div>•<div class="wheel"></div></div>
+<div class="flex"><button onclick="this.closest('dialog').close()">Hủy</button><button class="primary" id="apply">Xác nhận</button></div></dialog>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0'), fmt=n=>pad(Math.floor(n/60))+':'+pad(n%60)
+let db={index:0,t:15,color:0,mode:0,voice:'',tasks:[{name:'Phản đòn đấm thấp',rows:['phải','trái'].map(s=>({text:'Phản đòn đấm thấp '+s,t:10}))}]}
+try{db=JSON.parse(localStorage.voLenh||'null')||db}catch{}
+function save(){try{localStorage.voLenh=JSON.stringify(db)}catch{$('warning').textContent='Trình duyệt không lưu được thay đổi.'}}
+const task=()=>db.tasks[db.index], valid=()=>task().rows.filter(r=>r.text.trim())
+const themes=[['Lam','#1754bc'],['Ngọc','#007366'],['Tím','#7041b6'],['Đỏ','#ac2c43'],['Cam','#a74a09'],['Đêm','#33425c']]
+function theme(){
+ const a=themes[db.color][1]
+ document.body.style.setProperty('--a',a)
+ document.body.style.setProperty('--bg','color-mix(in srgb,'+a+' 7%,white)')
+ $('colors').replaceChildren()
+ themes.forEach(([name,color],i)=>{
+ let b=document.createElement('button');b.textContent=name;b.style.background=color;b.setAttribute('aria-pressed',db.color===i)
+ b.onclick=()=>{db.color=i;theme();save()};$('colors').append(b)})
+}
+const wheels=[...document.querySelectorAll('.wheel')]
+wheels.forEach((w,i)=>{
+ w.tabIndex=0;w.setAttribute('aria-label',i?'Giây':'Phút')
+ for(let j=0;j<60;j++){let d=document.createElement('div');d.textContent=pad(j);d.onclick=()=>w.scrollTop=j*44;w.append(d)}
+})
+function choose(obj){
+ $('time').showModal()
+ wheels[0].scrollTop=Math.floor(obj.t/60)*44;wheels[1].scrollTop=obj.t%60*44
+ $('apply').onclick=()=>{
+ const [m,s]=wheels.map(w=>Math.min(59,Math.max(0,Math.round(w.scrollTop/44))))
+ obj.t=Math.max(1,m*60+s);save();$('time').close();render();$('defaultTime').textContent=fmt(db.t)}
+}
+$('defaultTime').onclick=()=>choose(db)
+const modes=[...document.querySelectorAll('[name=mode]')]
+modes.forEach((m,i)=>m.onchange=()=>{db.mode=i;save();preview()})
+function preview(){
+ const list=valid(),first=list[0]
+ $('count').textContent=list.length+' khẩu lệnh'
+ modes[db.mode].checked=true
+ $('hint').textContent=['Đọc từ trên xuống, mỗi dòng một lần.','Đảo thứ tự, mỗi dòng đúng một lần.','Có thể lặp lại bất kỳ dòng nào đến khi bạn bấm Dừng.'][db.mode]
+ $('status').textContent='SẴN SÀNG  ·  '+list.length+' KHẨU LỆNH'
+ $('cue').textContent=!first?'Nhập khẩu lệnh bên dưới':db.mode?task().name:first.text
+ $('clock').textContent=first&&!db.mode?fmt(first.t):'–:––'
+ $('play').disabled=!first;$('bar').style.width='100%'
+}
+function fit(el){el.style.height='auto';el.style.height=el.scrollHeight+'px'}
+function render(){
+ $('tasks').replaceChildren(...db.tasks.map((t,i)=>new Option(t.name,i)));$('tasks').selectedIndex=db.index
+ $('rows').replaceChildren()
+ task().rows.forEach((r,i)=>{
+ const div=document.createElement('div');div.className='row'
+ div.innerHTML='<span></span><textarea rows="1" placeholder="Nhập khẩu lệnh"></textarea><button></button><button class="del">×</button>'
+ const [n,input,time,del]=div.children;n.textContent=i+1;input.value=r.text;time.textContent=fmt(r.t)
+ input.setAttribute('aria-label','Khẩu lệnh '+(i+1));del.setAttribute('aria-label','Xóa dòng '+(i+1))
+ input.oninput=()=>{r.text=input.value;fit(input);save();preview()}
+ time.onclick=()=>choose(r)
+ del.onclick=()=>{if(!r.text||confirm('Xóa dòng '+(i+1)+'?')){task().rows.splice(i,1);save();render()}}
+ $('rows').append(div);fit(input)
+ });preview()
+}
+window.onresize=()=>document.querySelectorAll('textarea').forEach(fit)
+$('tasks').onchange=e=>{db.index=e.target.selectedIndex;save();render()}
+const blank=()=>({text:'',t:db.t})
+$('add').onclick=()=>{task().rows.push(blank());save();render();$('rows').lastChild.children[1].focus()}
+function naming(create){
+ $('titleName').textContent=create?'Thêm tác vụ':'Đổi tên tác vụ'
+ $('nameInput').value=create?'':task().name;$('naming').showModal()
+ $('form').onsubmit=e=>{
+ e.preventDefault();const name=$('nameInput').value.trim();if(!name)return
+ if(create)db.index=db.tasks.push({name,rows:Array.from({length:3},blank)})-1
+ else task().name=name
+ $('naming').close();save();render();if(create)$('rows').firstChild.children[1].focus()}
+}
+$('create').onclick=()=>naming(true);$('rename').onclick=()=>naming(false)
+const synth=window.speechSynthesis
+const voices=()=>synth?.getVoices().filter(v=>/^vi($|[-_])/i.test(v.lang))||[]
+function loadVoices(){
+ $('voice').replaceChildren(new Option('Tự động (vi-VN)',''),...voices().map(v=>new Option(v.name,v.voiceURI)))
+ $('voice').value=db.voice;if($('voice').selectedIndex<0)$('voice').selectedIndex=0
+}
+if(synth)synth.onvoiceschanged=loadVoices
+$('voice').onchange=e=>{db.voice=e.target.value;save()}
+$('settings').onclick=()=>{loadVoices();$('defaultTime').textContent=fmt(db.t);$('prefs').showModal()}
+$('done').onclick=()=>$('prefs').close()
+$('prefs').onclose=()=>{if(!active)cancel()}
+let token=0,utter,watch,interval,active=false,paused=false,reading=false,queue,pos,row,left,end,lock
+function cancel(){token++;clearTimeout(watch);clearInterval(interval);synth?.cancel()}
+function say(text,done){
+ cancel();let id=token
+ function fail(){if(id!==token)return;stop();alert('Không phát được giọng đọc. Hãy kiểm tra giọng tiếng Việt trên thiết bị và thử lại trong Cài đặt.')}
+ if(!synth)return fail()
+ utter=new SpeechSynthesisUtterance(text);utter.lang='vi-VN'
+ const voice=voices().find(v=>v.voiceURI===db.voice)||voices()[0]
+ if(voice)utter.voice=voice
+ utter.onend=()=>{if(id===token){clearTimeout(watch);done()}}
+ utter.onerror=fail;watch=setTimeout(fail,15000+text.length*500)
+ synth.resume();synth.speak(utter)
+}
+$('test').onclick=()=>say(valid()[0]?.text||'Chuẩn bị tập luyện',()=>{})
+async function awake(){
+ if(!active||lock||document.hidden)return
+ try{const l=await navigator.wakeLock.request('screen')
+ if(!active||lock){l.release();return}lock=l;l.onrelease=()=>{if(lock===l)lock=null}}catch{}
+}
+document.onvisibilitychange=awake
+function stop(finished=false){
+ active=paused=false;cancel();lock?.release();lock=null
+ document.body.classList.remove('active');$('edit').disabled=false;$('stop').hidden=true;$('play').textContent='▶ Bắt đầu'
+ document.querySelector('.current')?.classList.remove('current');preview()
+ if(finished){$('status').textContent='HOÀN THÀNH';$('cue').textContent='Đã tập xong '+queue.length+' khẩu lệnh';$('clock').textContent='00:00';$('bar').style.width='0%'}
+}
+function status(){
+ $('status').textContent=(paused?'TẠM DỪNG':reading?'ĐANG ĐỌC':'THỰC HIỆN')+'  ·  '+(pos+1)+(db.mode===2?'':' / '+queue.length)
+ $('play').textContent=paused?'▶ Tiếp tục':'Ⅱ Tạm dừng'
+}
+function paint(){
+ $('clock').textContent=fmt(Math.ceil(left/1000))
+ $('bar').style.width=left/(row.t*10)+'%'
+}
+function countDown(){
+ reading=false;status();end=performance.now()+left
+ interval=setInterval(()=>{
+ left=Math.max(0,end-performance.now());paint()
+ if(!left){clearInterval(interval);next()}
+ },50)
+}
+function read(){reading=true;status();say(row.text.trim(),countDown)}
+function next(){
+ pos++
+ if(db.mode!==2&&pos===queue.length)return stop(true)
+ row=queue[db.mode===2?Math.floor(Math.random()*queue.length):pos]
+ document.querySelector('.current')?.classList.remove('current')
+ $('rows').children[task().rows.indexOf(row)].classList.add('current')
+ $('cue').textContent=row.text;left=row.t*1000;paint();read()
+}
+$('stop').onclick=()=>stop()
+$('play').onclick=()=>{
+ if(!active){
+ queue=valid();if(!queue.length)return
+ if(db.mode===1)for(let i=queue.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}
+ pos=-1;active=true;document.body.classList.add('active');$('edit').disabled=true;$('stop').hidden=false
+ window.scrollTo(0,0);awake();next()
+ }else if(!paused){
+ paused=true;if(!reading)left=Math.max(0,end-performance.now());cancel();status();paint()
+ }else{paused=false;awake();if(reading)read();else countDown()}
+}
+theme();render()
+</script>
+</html>
