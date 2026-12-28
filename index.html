@@ -191,7 +191,7 @@ body.active #tabs{display:none}
  <button id="syncNow" hidden class="primary" style="width:100%">⇄ Đồng bộ ngay</button>
 </div>
 <div id="syncStatus" role="status">Chưa kết nối thiết bị khác.</div>
-<small>Cả hai máy cần mở Võ Lệnh và có mạng. Sau khi ghép, thay đổi được đồng bộ khi còn kết nối. Mã chờ ghép có hiệu lực tối đa 5 phút.</small>
+<small>Cả hai máy cần mở Võ Lệnh và có mạng (ưu tiên cùng Wi-Fi). Sau khi ghép, thay đổi được đồng bộ khi còn kết nối. Mã chờ ghép có hiệu lực tối đa 5 phút.</small>
 <div class="syncBottom"><button id="syncDisconnect" hidden>Ngắt kết nối</button><button id="syncDone" class="primary">Xong</button></div>
 </dialog>
 <dialog id="pasteDialog"><h2>Dán khẩu lệnh</h2><p>Chạm giữ ô bên dưới, chọn Dán trong menu của thiết bị rồi xác nhận.</p><textarea id="pasteText" rows="3" placeholder="Dán nội dung tại đây"></textarea><div class="flex"><button id="cancelPaste">Hủy</button><button id="confirmPaste" class="primary">Xác nhận</button></div></dialog>
@@ -1136,7 +1136,10 @@ function syncReceive(s,raw){
 function validRevision(rev){return typeof rev==='string'&&rev.length===16&&[...rev].every(c=>SYNC_CHARS.includes(c))}
 function syncPump(s,force=false){
  if(!syncActive(s)||s.phase==='conflict')return
- if(s.deadline&&Date.now()>s.deadline){syncEnd('Mã hoặc yêu cầu kết nối đã hết hạn. Hãy tạo mã mới.');return}
+ if(s.deadline&&Date.now()>s.deadline){
+  const message=s.phase==='connecting'||s.phase==='await-hello'?'Không mở được đường truyền trực tiếp giữa hai máy. Thử cùng Wi-Fi, tạo mã mới hoặc chuyển dữ liệu bằng JSON.':'Mã hoặc yêu cầu kết nối đã hết hạn. Hãy tạo mã mới.'
+  syncEnd(message);return
+ }
  if(s.incoming){
   const m=s.incoming,initial=m.type==='initial'
   if(syncSnapshot()!==(initial?s.approvedSnapshot:s.baseline)){syncConflict(s);return}
@@ -1202,7 +1205,7 @@ async function beginSync(role,code=''){
   const peer=role==='host'?new Peer(SYNC_PREFIX+code):new Peer()
   s.peer=peer
   peer.on('connection',conn=>{
-   if(!syncActive(s)||role!=='host'||s.phase!=='waiting'){try{conn.close()}catch{};return}
+   if(!syncActive(s)||role!=='host'||s.phase!=='waiting'||conn.label!==SYNC_LABEL){try{conn.close()}catch{};return}
    syncPhase(s,'connecting','Có thiết bị đang yêu cầu kết nối…',45000);attachSyncConnection(s,conn)
   })
   peer.on('error',err=>{
