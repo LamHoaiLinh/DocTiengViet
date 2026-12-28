@@ -36,12 +36,72 @@ p{font-size:14px}#warning{color:#a32721}body.active header{display:none}body.act
 #pasteText{display:block;box-sizing:border-box;width:100%;min-height:100px;padding:10px;border:1px solid #d8dfeb;border-radius:12px;background:white;margin:12px 0;overflow:auto}
 body{padding-bottom:calc(60px + var(--keyboard,0px))}
 @media(max-width:360px){#taskActions button{padding:8px 6px;font-size:13px}#count{font-size:12px}}
+/* Video library and per-command clip editor */
+[hidden]{display:none!important}
+#tabs{display:flex;gap:5px;background:white;padding:5px;border-radius:15px;border:1px solid #d8dfeb;margin-bottom:16px}
+#tabs button{flex:1;background:transparent;border:0;font-size:15px;padding:11px 6px}
+#tabs button[aria-selected="true"]{background:var(--a);color:#fff}
+body.active #tabs{display:none}
+#libraryPane{padding:16px}
+#librarySearch,.sourceForm input,.clipField input{display:block;width:100%;font-size:16px;color:inherit;background:#fff;border:1px solid #d8dfeb;border-radius:12px;padding:11px 12px}
+#librarySearch{margin:14px 0 8px}
+#libraryList{margin-top:8px}
+.libraryItem{border-top:1px solid #e4e9f2;padding:14px 0;display:grid;gap:9px}
+.libraryTitle{font-size:17px;font-weight:700;overflow-wrap:anywhere}
+.libraryActions{display:flex;flex-wrap:wrap;gap:6px}
+.libraryActions button{padding:8px 10px;font-size:14px}
+.librarySectionTitle{margin-top:18px;padding-top:14px;border-top:1px solid #e4e9f2}
+.libraryEmpty{padding:18px 6px;text-align:center;color:#596881}
+#libraryPane small{overflow-wrap:anywhere}
+#sourceForm label,.clipField label{display:block;font-size:14px;font-weight:600;margin:10px 0 6px}
+#sourceForm input{margin:0 0 12px}
+#sourceForm .flex{margin-top:16px}
+.row{flex-wrap:wrap}
+.row textarea{flex:1 1 0}
+.row .videoLine{display:flex;align-items:center;gap:7px;flex:0 0 100%;padding-left:26px;min-width:0}
+.row .videoLine button{flex:none;font-size:12px;padding:5px 8px;border-radius:8px}
+.row .videoLine .videoLabel{font-size:12px;color:#596881;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stageVideo{margin:12px auto 0;padding:9px 13px!important;flex:none!important}
+#clipDialog{width:min(96%,760px);max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;padding:16px}
+#clipHead{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#clipClose{padding:7px 11px}
+#clipSourceGroup{display:flex;align-items:center;gap:7px;margin:12px 0}
+#clipSource{flex:1;margin:0;width:auto}
+#clipAddSource{white-space:nowrap;font-size:14px}
+#playerShell{position:relative;width:100%;aspect-ratio:16 / 9;min-height:200px;background:#101d34;color:white;border-radius:13px;overflow:hidden;display:grid;place-items:center;text-align:center}
+#playerShell iframe{width:100%;height:100%;border:0;position:absolute;inset:0}
+#playerPlaceholder{max-width:90%;font-size:14px}
+#playerMount{width:100%;height:100%;position:absolute;inset:0}
+#videoReadout{margin:7px 0;min-height:20px;font-variant-numeric:tabular-nums}
+#playerStatus{min-height:18px;overflow-wrap:anywhere;color:#596881}
+#watchSource{font-size:13px;color:var(--a);display:inline-block;margin-top:6px}
+#clipFields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.clipField input{padding:10px 8px;font-variant-numeric:tabular-nums}
+.clipField button{width:100%;font-size:12px;margin:6px 0 0;padding:8px 4px}
+#clipPlayActions{display:flex;gap:6px;margin:10px 0}
+#clipPlayActions button{flex:1;font-size:14px;padding:10px 5px}
+#clipOptions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+#clipOptions select{width:auto;margin:0;padding:7px 9px}
+#clipOptions label{display:flex;align-items:center;gap:5px;font-size:14px}
+#clipOptions input{width:18px;height:18px}
+#clipError,#sourceError{font-size:13px;color:#a32721;min-height:18px;margin:6px 0}
+#clipSaveActions{display:flex;gap:7px;margin-top:10px}
+#clipSaveActions button{flex:1}
+#clipRemove{color:#a32721}
+#clipHelp{font-size:12px;margin-top:7px}
+@media(max-width:500px){#clipDialog{padding:12px}#clipSourceGroup{gap:5px}#clipAddSource{font-size:12px;padding:10px 6px}#libraryPane{padding:14px}}
 </style>
 <header><div class="flex"><svg viewBox="0 0 30 30"><path d="M3 12v6m6-11v16M15 2v26m6-20v14m6-10v6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div><b>Võ lệnh</b><small>Ôn thi Vovinam</small></div></div><button id="settings">⚙ Cài đặt</button></header>
 <div id="warning" role="alert"></div>
+<nav id="tabs" role="tablist" aria-label="Chức năng">
+<button id="tabPractice" role="tab" aria-controls="practicePane" aria-selected="true">Võ Lệnh</button>
+<button id="tabLibrary" role="tab" aria-controls="libraryPane" aria-selected="false">Thư viện video</button>
+</nav>
+<main id="practicePane" role="tabpanel" aria-labelledby="tabPractice">
 <section id="stage">
 <div id="status"></div><h1 id="cue"></h1><div id="clock"></div><div class="track"><div id="bar"></div></div>
 <div class="flex"><button id="play">▶ Bắt đầu</button><button id="stop" hidden>■ Dừng</button></div>
+<button id="stageVideo" hidden>▶ Xem video kỹ thuật</button>
 </section>
 <fieldset id="edit">
 <section><h2>Chế độ đọc</h2><div class="modes">
@@ -55,8 +115,45 @@ body{padding-bottom:calc(60px + var(--keyboard,0px))}
 <div id="rows"></div><button id="add">＋ Thêm dòng</button></section>
 <small>Lưu tự động trên trình duyệt này. Khi tập, hãy mở âm lượng và giữ trang ở phía trước.</small>
 </fieldset>
+</main>
+<section id="libraryPane" role="tabpanel" aria-labelledby="tabLibrary" hidden>
+<div class="flex between"><h2>Thư viện video</h2><button id="addVideo" class="primary">＋ Thêm video</button></div>
+<input id="librarySearch" type="search" placeholder="Tìm tên video hoặc kỹ thuật..." aria-label="Tìm video">
+<h2 class="librarySectionTitle">Video gốc</h2><small id="libraryCount"></small>
+<div id="libraryList"></div>
+<h2 class="librarySectionTitle">Kỹ thuật đã gắn</h2><small id="techniqueCount"></small>
+<div id="techniqueList"></div>
+</section>
+<dialog id="sourceDialog">
+<form id="sourceForm" class="sourceForm">
+<h2 id="sourceTitle">Thêm video YouTube</h2>
+<label for="sourceName">Tên video</label><input id="sourceName" type="text" maxlength="160" placeholder="Ví dụ: Phản đòn trình độ 2" required>
+<label for="sourceUrl">Link YouTube</label><input id="sourceUrl" type="text" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" required>
+<small>Thêm link gốc một lần, rồi dùng chung cho nhiều khẩu lệnh.</small>
+<div id="sourceError" role="alert"></div>
+<div class="flex"><button type="button" id="sourceCancel">Hủy</button><button class="primary" type="submit">Lưu video</button></div>
+</form>
+</dialog>
+<dialog id="clipDialog">
+<div id="clipHead"><h2 id="clipTitle">Video kỹ thuật</h2><button id="clipClose" aria-label="Đóng video">✕</button></div>
+<small id="clipContext"></small>
+<div id="clipSourceGroup"><select id="clipSource" aria-label="Chọn video từ thư viện"></select><button id="clipAddSource">＋ Thêm video</button></div>
+<div id="playerShell"><div id="playerPlaceholder">Chọn video để xem.</div></div>
+<small id="videoReadout">00:00</small>
+<small id="playerStatus" role="status"></small>
+<a id="watchSource" target="_blank" rel="noopener noreferrer" hidden>Mở video gốc trên YouTube ↗</a>
+<div id="clipFields">
+<div class="clipField"><label for="clipStart">Bắt đầu</label><input id="clipStart" type="text" value="00:00" placeholder="00:00" autocomplete="off"><button id="markStart">Lấy mốc hiện tại</button></div>
+<div class="clipField"><label for="clipEnd">Kết thúc</label><input id="clipEnd" type="text" placeholder="Hết video" autocomplete="off"><button id="markEnd">Lấy mốc hiện tại</button></div>
+</div>
+<small id="clipHelp">Nhập phút:giây (02:30), giờ:phút:giây hoặc số giây. Để trống kết thúc nếu muốn xem đến hết.</small>
+<div id="clipPlayActions"><button id="browseVideo">Xem toàn video</button><button id="playClip" class="primary">▶ Phát đoạn</button></div>
+<div id="clipOptions"><label>Tốc độ <select id="clipRate" aria-label="Tốc độ video"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label><label><input id="clipLoop" type="checkbox" checked> Tự động lặp đoạn</label></div>
+<div id="clipError" role="alert"></div>
+<div id="clipSaveActions"><button id="clipRemove" hidden>Bỏ liên kết</button><button id="clipSave" class="primary">Lưu liên kết</button></div>
+</dialog>
 <dialog id="naming"><form id="form"><h2 id="titleName"></h2><input type="text" id="nameInput" required maxlength="80" placeholder="Ví dụ – Phản đòn tay"><div class="flex"><button type="button" onclick="this.closest('dialog').close()">Hủy</button><button class="primary">Lưu</button></div></form></dialog>
-<dialog id="prefs"><h2>Cài đặt</h2><p>Thời gian mặc định cho dòng mới</p><button id="defaultTime"></button><p>Tông màu</p><div id="colors"></div><p>Giọng đọc tiếng Việt</p><select id="voice"></select><div id="backup"><h2>Sao lưu dữ liệu</h2><div class="flex" style="margin-top:10px"><button id="exportJson">Xuất JSON</button><button id="importJson">Nhập JSON</button></div><input type="file" id="importFile" accept=".json,application/json" hidden><small id="backupStatus" role="status">Sao lưu toàn bộ tác vụ, thời gian và cài đặt.</small></div><div class="flex"><button id="test">Nghe thử</button><button class="primary" id="done">Xong</button></div></dialog>
+<dialog id="prefs"><h2>Cài đặt</h2><p>Thời gian mặc định cho dòng mới</p><button id="defaultTime"></button><p>Tông màu</p><div id="colors"></div><p>Giọng đọc tiếng Việt</p><select id="voice"></select><div id="backup"><h2>Sao lưu dữ liệu</h2><div class="flex" style="margin-top:10px"><button id="exportJson">Xuất JSON</button><button id="importJson">Nhập JSON</button></div><input type="file" id="importFile" accept=".json,application/json" hidden><small id="backupStatus" role="status">Sao lưu tác vụ, thời gian, thư viện video và cài đặt.</small></div><div class="flex"><button id="test">Nghe thử</button><button class="primary" id="done">Xong</button></div></dialog>
 <dialog id="pasteDialog"><h2>Dán khẩu lệnh</h2><p>Chạm giữ ô bên dưới, chọn Dán trong menu của thiết bị rồi xác nhận.</p><textarea id="pasteText" rows="3" placeholder="Dán nội dung tại đây"></textarea><div class="flex"><button id="cancelPaste">Hủy</button><button id="confirmPaste" class="primary">Xác nhận</button></div></dialog>
 <dialog id="time"><h2 id="timeTitle">Thời gian thực hiện</h2><small id="timeScope" hidden></small><div style="display:flex;text-align:center;margin-top:16px"><span style="flex:1">Phút</span><span style="flex:1">Giây</span></div>
 <div id="drums" class="flex"><div class="wheel"></div>•<div class="wheel"></div></div>
@@ -66,6 +163,10 @@ body{padding-bottom:calc(60px + var(--keyboard,0px))}
 const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0'), fmt=n=>pad(Math.floor(n/60))+':'+pad(n%60)
 let db={index:0,t:15,color:0,mode:0,voice:'',tasks:[{name:'Phản đòn đấm thấp',rows:['phải','trái'].map(s=>({text:'Phản đòn đấm thấp '+s,t:10}))}]}
 try{db=JSON.parse(localStorage.voLenh||'null')||db}catch{}
+if(!Array.isArray(db.videos))db.videos=[]
+const VIDEO_RATES=[0.25,0.5,0.75,1,1.25,1.5,2], BASE_CLIP={start:0,end:null,rate:1,loop:true}
+const sourceById=id=>db.videos.find(v=>v.id===id)
+const ytIdValid=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(id)
 function save(){try{localStorage.voLenh=JSON.stringify(db)}catch{$('warning').textContent='Trình duyệt không lưu được thay đổi.'}}
 const task=()=>db.tasks[db.index], valid=()=>task().rows.filter(r=>r.text.trim())
 const themes=[['Lam','#1754bc'],['Ngọc','#007366'],['Tím','#7041b6'],['Đỏ','#ac2c43'],['Cam','#a74a09'],['Đêm','#33425c']]
@@ -185,7 +286,7 @@ $('confirmPaste').onclick=()=>{
 $('pasteDialog').onclose=()=>{pasteTarget=null}
 function appendRow(r,i){
  const div=document.createElement('div');div.className='row'
- div.innerHTML='<span></span><textarea rows="1" placeholder="Nhập khẩu lệnh"></textarea><button class="paste" type="button">Dán</button><button class="timeButton"></button><button class="del">×</button>'
+ div.innerHTML='<span></span><textarea rows="1" placeholder="Nhập khẩu lệnh"></textarea><button class="paste" type="button">Dán</button><button class="timeButton"></button><button class="del">×</button><div class="videoLine"><button class="rowVideo"></button><div class="videoLabel"></div></div>'
  const [n,input,paste,time,del]=div.children;n.textContent=i+1;input.value=r.text;time.textContent=fmt(r.t)
  input.setAttribute('aria-label','Khẩu lệnh '+(i+1));del.setAttribute('aria-label','Xóa dòng '+(i+1));paste.setAttribute('aria-label','Dán vào dòng '+(i+1))
  input.onfocus=()=>setEditing(div)
@@ -194,6 +295,12 @@ function appendRow(r,i){
  paste.onclick=()=>pasteInto(input)
  time.onclick=()=>choose(r)
  del.onclick=()=>{if(!r.text||confirm('Xóa dòng '+(i+1)+'?')){task().rows.splice(i,1);save();render()}}
+ const videoLine=div.querySelector('.videoLine'),linkButton=videoLine.querySelector('.rowVideo'),label=videoLine.querySelector('.videoLabel')
+ const source=sourceById(r.video?.sourceId)
+ linkButton.textContent=source?'▶ Video':'＋ Video'
+ linkButton.setAttribute('aria-label',(source?'Xem video':'Gắn video')+' cho dòng '+(i+1))
+ if(source){label.textContent=source.name+' · '+segmentLabel(r.video);label.title=label.textContent}
+ linkButton.onclick=()=>openRowClip(r,i,!!source)
  $('rows').append(div);fit(input)
  return input
 }
@@ -223,7 +330,7 @@ function copyName(source){
  }
 }
 function cloneTask(source,name){
- return {name,rows:source.rows.map(r=>({text:r.text,t:r.t}))}
+ return {name,rows:source.rows.map(r=>({text:r.text,t:r.t,...(r.video?{video:{...r.video}}:{})}))}
 }
 function naming(action){
  const source=task(),create=action==='create',duplicate=action==='duplicate'
@@ -250,25 +357,30 @@ function loadVoices(){
 }
 if(synth)synth.onvoiceschanged=loadVoices
 $('voice').onchange=e=>{db.voice=e.target.value;save()}
-function backupData(){return JSON.stringify({format:'voLenh',version:1,...db},null,2)}
+function backupData(){return JSON.stringify({format:'voLenh',version:2,...db},null,2)}
 function decodeBackup(raw){
  const data=JSON.parse(raw)
  const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
  const duration=v=>integer(v,1,3599)
  if(!data||typeof data!=='object'||Array.isArray(data)||
-    (data.format!==undefined&&(data.format!=='voLenh'||data.version!==1))||
+    (data.format!==undefined&&(data.format!=='voLenh'||![1,2].includes(data.version)))||
     !Array.isArray(data.tasks)||!data.tasks.length||
     !duration(data.t)||!integer(data.index,0,data.tasks.length-1)||
     !integer(data.color,0,themes.length-1)||!integer(data.mode,0,2)||typeof data.voice!=='string')
   throw Error('Tệp không đúng định dạng sao lưu Võ lệnh.')
+ const videos=decodeVideos(data.videos),ids=new Set(videos.map(v=>v.id))
  const tasks=data.tasks.map(t=>{
   if(!t||typeof t.name!=='string'||!t.name.trim()||!Array.isArray(t.rows))throw Error('Tác vụ không hợp lệ.')
   return {name:t.name,rows:t.rows.map(r=>{
    if(!r||typeof r.text!=='string'||!duration(r.t))throw Error('Khẩu lệnh hoặc thời gian không hợp lệ.')
+   if(r.video!==undefined&&r.video!==null){
+    if(!r.video||!ids.has(r.video.sourceId))throw Error('Khẩu lệnh tham chiếu đến video không có trong thư viện.')
+    return {text:r.text,t:r.t,video:{sourceId:r.video.sourceId,...decodeSegment(r.video)}}
+   }
    return {text:r.text,t:r.t}
   })}
  })
- return {index:data.index,t:data.t,color:data.color,mode:data.mode,voice:data.voice,tasks}
+ return {index:data.index,t:data.t,color:data.color,mode:data.mode,voice:data.voice,tasks,videos}
 }
 function backupStatus(text){$('backupStatus').textContent=text}
 $('exportJson').onclick=()=>{
@@ -286,17 +398,17 @@ $('importFile').onchange=async e=>{
  try{
   const data=decodeBackup(await file.text())
   const rows=data.tasks.reduce((n,t)=>n+t.rows.length,0)
-  if(!confirm('Nhập '+data.tasks.length+' tác vụ, '+rows+' dòng khẩu lệnh? Dữ liệu và cài đặt hiện tại sẽ được thay thế. Bạn có thể hủy và Xuất JSON để sao lưu trước.')){
+  if(!confirm('Nhập '+data.tasks.length+' tác vụ, '+rows+' dòng khẩu lệnh và '+data.videos.length+' video? Dữ liệu và cài đặt hiện tại sẽ được thay thế. Bạn có thể hủy và Xuất JSON để sao lưu trước.')){
    backupStatus('Đã hủy nhập. Giữ nguyên dữ liệu hiện tại.');return
   }
   // Save before switching the in-memory data so quota failures preserve the old list.
   localStorage.voLenh=JSON.stringify(data)
-  db=data;cancel();theme();render();loadVoices();$('defaultTime').textContent=fmt(db.t)
-  backupStatus('Đã nhập thành công '+data.tasks.length+' tác vụ và '+rows+' dòng.')
+  db=data;cancel();theme();render();renderLibrary();loadVoices();$('defaultTime').textContent=fmt(db.t)
+  backupStatus('Đã nhập thành công '+data.tasks.length+' tác vụ, '+rows+' dòng và '+data.videos.length+' video.')
  }catch(err){backupStatus('Không nhập được JSON: '+err.message+'. Dữ liệu hiện tại được giữ nguyên.')}
  finally{e.target.value=''}
 }
-$('settings').onclick=()=>{loadVoices();$('defaultTime').textContent=fmt(db.t);backupStatus('Sao lưu toàn bộ tác vụ, thời gian và cài đặt.');$('prefs').showModal()}
+$('settings').onclick=()=>{loadVoices();$('defaultTime').textContent=fmt(db.t);backupStatus('Sao lưu tác vụ, thời gian, thư viện video và cài đặt.');$('prefs').showModal()}
 $('done').onclick=()=>$('prefs').close()
 $('prefs').onclose=()=>{if(!active)cancel()}
 let token=0,utter,watch,interval,active=false,paused=false,reading=false,queue,pos,row,left,end,lock
@@ -321,7 +433,7 @@ async function awake(){
 document.onvisibilitychange=awake
 function stop(finished=false){
  active=paused=false;cancel();lock?.release();lock=null
- document.body.classList.remove('active');$('edit').disabled=false;$('stop').hidden=true;$('play').textContent='▶ Bắt đầu'
+ document.body.classList.remove('active');$('stageVideo').hidden=true;$('edit').disabled=false;$('stop').hidden=true;$('play').textContent='▶ Bắt đầu'
  document.querySelector('.current')?.classList.remove('current');preview()
  if(finished){$('status').textContent='HOÀN THÀNH';$('cue').textContent='Đã tập xong '+queue.length+' khẩu lệnh';$('clock').textContent='00:00';$('bar').style.width='0%'}
 }
@@ -347,7 +459,7 @@ function next(){
  row=queue[db.mode===2?Math.floor(Math.random()*queue.length):pos]
  document.querySelector('.current')?.classList.remove('current')
  $('rows').children[task().rows.indexOf(row)].classList.add('current')
- $('cue').textContent=row.text;left=row.t*1000;paint();read()
+ $('cue').textContent=row.text;$('stageVideo').hidden=!sourceById(row.video?.sourceId);left=row.t*1000;paint();read()
 }
 $('stop').onclick=()=>stop()
 $('play').onclick=()=>{
@@ -357,9 +469,430 @@ $('play').onclick=()=>{
  pos=-1;active=true;document.body.classList.add('active');$('edit').disabled=true;$('stop').hidden=false
  window.scrollTo(0,0);awake();next()
  }else if(!paused){
- paused=true;if(!reading)left=Math.max(0,end-performance.now());cancel();status();paint()
+ pauseTraining()
  }else{paused=false;awake();if(reading)read();else countDown()}
 }
-theme();render()
+function pauseTraining(){
+ if(!active||paused)return
+ paused=true;if(!reading)left=Math.max(0,end-performance.now());cancel();status();paint()
+}
+function parseVideoTime(value,optional=false){
+ const text=String(value??'').trim()
+ if(!text)return optional?null:0
+ let seconds
+ if(/^\d+$/.test(text))seconds=Number(text)
+ else if(/^\d+:\d{1,2}(:\d{1,2})?$/.test(text)){
+  const parts=text.split(':').map(Number)
+  if(parts.slice(1).some(n=>n>=60))throw Error('Phút hoặc giây sau dấu : phải nhỏ hơn 60.')
+  seconds=parts.reduce((a,b)=>a*60+b,0)
+ }else throw Error('Nhập mốc theo phút:giây, giờ:phút:giây hoặc số giây.')
+ if(!Number.isSafeInteger(seconds)||seconds<0)throw Error('Mốc thời gian không hợp lệ.')
+ return seconds
+}
+function videoTime(seconds){
+ const n=Math.max(0,Math.floor(seconds||0)),hours=Math.floor(n/3600)
+ return (hours?pad(hours)+':':'')+pad(Math.floor(n/60)%60)+':'+pad(n%60)
+}
+function segmentLabel(clip){
+ return videoTime(clip.start)+' – '+(clip.end===null?'hết video':videoTime(clip.end))
+}
+function parseYouTubeLink(value){
+ const text=String(value).trim()
+ if(ytIdValid(text))return {videoId:text,start:0}
+ let url
+ try{url=new URL(/^[a-z][a-z0-9+.-]*:/i.test(text)?text:'https://'+text)}catch{throw Error('Link YouTube không hợp lệ.')}
+ if(!['https:','http:'].includes(url.protocol))throw Error('Chỉ hỗ trợ link YouTube.')
+ const host=url.hostname.toLowerCase(),parts=url.pathname.split('/').filter(Boolean)
+ let videoId=null
+ if(host==='youtu.be')videoId=parts[0]
+ else if(['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','www.youtube-nocookie.com','youtube-nocookie.com'].includes(host)){
+  if(parts[0]==='watch')videoId=url.searchParams.get('v')
+  else if(['shorts','live','embed','v'].includes(parts[0]))videoId=parts[1]
+ }
+ if(!ytIdValid(videoId))throw Error('Hãy nhập link của một video YouTube cụ thể (video thường, Shorts hoặc livestream đã lưu).')
+ const t=url.searchParams.get('t')||url.searchParams.get('start')||''
+ let start=0
+ if(/^\d+$/.test(t))start=Number(t)
+ else {const match=t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);if(match)start=Number(match[1]||0)*3600+Number(match[2]||0)*60+Number(match[3]||0)}
+ if(!Number.isSafeInteger(start)||start<0)start=0
+ return {videoId,start}
+}
+function decodeSegment(clip){
+ if(!clip||!Number.isSafeInteger(clip.start)||clip.start<0||
+    !(clip.end===null||(Number.isSafeInteger(clip.end)&&clip.end>clip.start))||
+    !VIDEO_RATES.includes(clip.rate)||typeof clip.loop!=='boolean')throw Error('Mốc thời gian, tốc độ hoặc chế độ lặp video không hợp lệ.')
+ return {start:clip.start,end:clip.end,rate:clip.rate,loop:clip.loop}
+}
+function decodeVideos(raw){
+ if(raw===undefined)return []
+ if(!Array.isArray(raw))throw Error('Thư viện video không hợp lệ.')
+ const ids=new Set()
+ return raw.map(v=>{
+  if(!v||typeof v.id!=='string'||!v.id.trim()||ids.has(v.id)||typeof v.name!=='string'||!v.name.trim()||!ytIdValid(v.youtubeId))
+   throw Error('Video trong thư viện không hợp lệ hoặc trùng mã.')
+  ids.add(v.id)
+  return {id:v.id,name:v.name,youtubeId:v.youtubeId,clip:v.clip===undefined?{...BASE_CLIP}:decodeSegment(v.clip)}
+ })
+}
+function sourceUrl(source,start=0){
+ return 'https://www.youtube.com/watch?v='+source.youtubeId+(start?'&t='+start+'s':'')
+}
+function newSourceId(){
+ let id
+ do{id=window.crypto?.randomUUID?.()||('video-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))}while(sourceById(id))
+ return id
+}
+function norm(text){return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase()}
+function element(tag,cls,text){
+ const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el
+}
+function actionButton(text,handler,cls){
+ const b=element('button',cls,text);b.type='button';b.onclick=handler;return b
+}
+function usageCount(id){return db.tasks.reduce((n,t)=>n+t.rows.filter(r=>r.video?.sourceId===id).length,0)}
+function showTab(tab){
+ if(active)return
+ const library=tab==='library'
+ $('practicePane').hidden=library;$('libraryPane').hidden=!library
+ $('tabPractice').setAttribute('aria-selected',String(!library));$('tabLibrary').setAttribute('aria-selected',String(library))
+ if(library){setEditing(null);renderLibrary()}
+ else requestAnimationFrame(()=>document.querySelectorAll('#rows textarea').forEach(fit))
+ window.scrollTo(0,0)
+}
+$('tabPractice').onclick=()=>showTab('practice')
+$('tabLibrary').onclick=()=>showTab('library')
+function renderLibrary(){
+ const search=norm($('librarySearch').value).trim()
+ const videos=db.videos.filter(v=>norm(v.name+' '+v.youtubeId).includes(search))
+ $('libraryCount').textContent=search?videos.length+' / '+db.videos.length+' video':db.videos.length+' video'
+ $('libraryList').replaceChildren()
+ if(!videos.length){
+  $('libraryList').append(element('div','libraryEmpty',search?'Không tìm thấy video phù hợp.':'Chưa có video. Bấm Thêm video để lưu link YouTube đầu tiên.'))
+ }
+ videos.forEach(source=>{
+  const item=element('div','libraryItem'),title=element('div','libraryTitle',source.name)
+  const clip=source.clip||BASE_CLIP,uses=usageCount(source.id)
+  const detail=element('small','',segmentLabel(clip)+' · '+uses+' khẩu lệnh đang dùng')
+  const buttons=element('div','libraryActions')
+  buttons.append(actionButton('▶ Xem / đặt mốc',()=>openLibraryClip(source),'primary'),
+   actionButton('Sửa',()=>openSourceForm(source)),actionButton('Xóa',()=>removeSource(source)))
+  item.append(title,detail,buttons);$('libraryList').append(item)
+ })
+ const techniques=[]
+ db.tasks.forEach(t=>t.rows.forEach((r,index)=>{
+  const source=sourceById(r.video?.sourceId)
+  if(source)techniques.push({task:t,row:r,index,source})
+ }))
+ const found=techniques.filter(({task:t,row:r,source})=>norm(t.name+' '+r.text+' '+source.name).includes(search))
+ $('techniqueCount').textContent=search?found.length+' / '+techniques.length+' kỹ thuật':techniques.length+' kỹ thuật'
+ $('techniqueList').replaceChildren()
+ if(!found.length)$('techniqueList').append(element('div','libraryEmpty',search?'Không tìm thấy kỹ thuật phù hợp.':'Gắn video vào từng dòng trong tab Võ Lệnh để tra cứu tại đây.'))
+ found.forEach(({task:t,row:r,index,source})=>{
+  const item=element('div','libraryItem'),title=element('div','libraryTitle',r.text.trim()||'Khẩu lệnh chưa nhập')
+  const detail=element('small','',t.name+' · '+source.name+' · '+segmentLabel(r.video))
+  const buttons=element('div','libraryActions')
+  buttons.append(actionButton('▶ Xem kỹ thuật',()=>openRowClip(r,index,true,false,t.name),'primary'))
+  item.append(title,detail,buttons);$('techniqueList').append(item)
+ })
+}
+$('librarySearch').oninput=()=>renderLibrary()
+$('addVideo').onclick=()=>openSourceForm()
+function openSourceForm(source=null,onSaved=null){
+ if(active)return
+ $('sourceTitle').textContent=source?'Sửa video YouTube':'Thêm video YouTube'
+ $('sourceName').value=source?.name||''
+ $('sourceUrl').value=source?sourceUrl(source,source.clip?.start||0):''
+ $('sourceError').textContent=''
+ $('sourceDialog').showModal()
+ $('sourceForm').onsubmit=e=>{
+  e.preventDefault()
+  try{
+   const name=$('sourceName').value.trim();if(!name)throw Error('Hãy nhập tên video.')
+   const {videoId,start}=parseYouTubeLink($('sourceUrl').value)
+   let result=source
+   if(source){
+    if(videoId!==source.youtubeId&&usageCount(source.id)>0)throw Error('Video này đang được gắn vào khẩu lệnh. Hãy thêm video mới để giữ nguyên các mốc cũ.')
+    if(videoId!==source.youtubeId)source.clip={...BASE_CLIP,start}
+    source.name=name;source.youtubeId=videoId
+   }else{
+    result={id:newSourceId(),name,youtubeId:videoId,clip:{...BASE_CLIP,start}};db.videos.push(result)
+   }
+   save();$('sourceDialog').close();renderLibrary();render()
+   if(onSaved)onSaved(result)
+  }catch(err){$('sourceError').textContent=err.message}
+ }
+}
+$('sourceCancel').onclick=()=>$('sourceDialog').close()
+function removeSource(source){
+ const usage=usageCount(source.id)
+ if(!confirm('Xóa video "'+source.name+'"?'+(usage?' '+usage+' khẩu lệnh sẽ bỏ liên kết video. Nội dung và thời gian luyện tập vẫn được giữ.':'')))return
+ db.tasks.forEach(t=>t.rows.forEach(r=>{if(r.video?.sourceId===source.id)delete r.video}))
+ db.videos=db.videos.filter(v=>v.id!==source.id);save();renderLibrary();render()
+}
+
+// YouTube playback uses the public IFrame Player API. No media is downloaded or reuploaded.
+let clipContext=null,player=null,playerReady=false,playerTimer=0,playerGeneration=0,ytPromise=null
+function loadYouTubeApi(){
+ if(window.YT?.Player)return Promise.resolve(window.YT)
+ if(ytPromise)return ytPromise
+ ytPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  let settled=false,timer
+  const settle=(err)=>{
+   if(settled)return
+   settled=true;clearTimeout(timer)
+   if(err){script.remove();reject(err)}else resolve(window.YT)
+  }
+  window.onYouTubeIframeAPIReady=()=>settle(window.YT?.Player?null:Error('Không tải được trình phát YouTube.'))
+  script.src='https://www.youtube.com/iframe_api';script.async=true
+  script.onerror=()=>settle(Error('Không tải được trình phát YouTube. Kiểm tra mạng hoặc mở video gốc.'))
+  timer=setTimeout(()=>settle(Error('YouTube chưa phản hồi. Kiểm tra mạng hoặc mở video gốc.')),18000)
+  document.head.append(script)
+ })
+ ytPromise.catch(()=>{ytPromise=null})
+ return ytPromise
+}
+function playerStatus(text){$('playerStatus').textContent=text}
+function setVideoControls(){
+ const ctx=clipContext,have=!!ctx?.source,ready=have&&playerReady
+ $('browseVideo').disabled=!ready;$('playClip').disabled=!ready
+ $('markStart').disabled=!ready||!!ctx?.viewOnly;$('markEnd').disabled=!ready||!!ctx?.viewOnly
+ $('clipStart').disabled=!have||!!ctx?.viewOnly;$('clipEnd').disabled=!have||!!ctx?.viewOnly
+ $('clipRate').disabled=!have;$('clipLoop').disabled=!have
+ $('clipSave').disabled=!have&&!ctx?.viewOnly
+}
+function destroyPlayer(message='Chọn video để xem.'){
+ playerGeneration++;clearInterval(playerTimer);playerTimer=0
+ const previous=player;player=null;playerReady=false
+ try{previous?.destroy()}catch{}
+ $('playerShell').replaceChildren(element('div','',message));$('playerShell').firstChild.id='playerPlaceholder'
+ $('videoReadout').textContent='00:00';setVideoControls()
+}
+function updateWatchLink(){
+ const source=clipContext?.source
+ $('watchSource').hidden=!source
+ if(source){
+  let start=0;try{start=parseVideoTime($('clipStart').value)}catch{}
+  $('watchSource').href=sourceUrl(source,start)
+ }else $('watchSource').removeAttribute('href')
+}
+function setClipFields(clip){
+ $('clipStart').value=videoTime(clip.start);$('clipEnd').value=clip.end===null?'':videoTime(clip.end)
+ $('clipRate').value=String(clip.rate);$('clipLoop').checked=clip.loop
+}
+function playerDuration(){
+ try{const duration=playerReady?player?.getDuration():0;return Number.isFinite(duration)&&duration>0?duration:0}catch{return 0}
+}
+function playerTime(){
+ try{const n=player?.getCurrentTime();return Number.isFinite(n)&&n>=0?n:0}catch{return 0}
+}
+function readClip(){
+ if(!clipContext?.source)throw Error('Hãy chọn video từ thư viện.')
+ const start=parseVideoTime($('clipStart').value),end=parseVideoTime($('clipEnd').value,true)
+ const rate=Number($('clipRate').value),loop=$('clipLoop').checked
+ const clip=decodeSegment({start,end,rate,loop})
+ const duration=playerDuration()
+ if(duration&&(start>=duration||(end!==null&&end>Math.ceil(duration))))throw Error('Mốc thời gian vượt quá độ dài của video ('+videoTime(duration)+').')
+ return clip
+}
+function readClipForAction(){
+ try{$('clipError').textContent='';return readClip()}
+ catch(err){$('clipError').textContent=err.message;return null}
+}
+function apiArgs(ctx,run){
+ const args={videoId:ctx.source.youtubeId,startSeconds:run.start}
+ if(run.end!==null)args.endSeconds=run.end
+ return args
+}
+function applyVideoRate(ctx){
+ if(ctx!==clipContext||!playerReady)return
+ const desired=Number($('clipRate').value)
+ if(!VIDEO_RATES.includes(desired))return
+ try{
+  const available=player.getAvailablePlaybackRates()||[]
+  const chosen=available.length&&!available.includes(desired)?available.reduce((a,b)=>Math.abs(a-desired)<=Math.abs(b-desired)?a:b):desired
+  if(player.getPlaybackRate()!==chosen)player.setPlaybackRate(chosen)
+  if(chosen!==desired)playerStatus('Video này hiện chỉ hỗ trợ tốc độ '+String(chosen).replace('.',',')+'× gần nhất.')
+  else if($('playerStatus').textContent.startsWith('Video này hiện chỉ hỗ trợ'))playerStatus('')
+ }catch{}
+}
+function startSegment(ctx,clip,auto=true){
+ if(ctx!==clipContext||!playerReady||!clip)return
+ ctx.run={...clip,finished:false,lastRestart:performance.now()}
+ playerStatus(auto?'Nếu video chưa chạy, chạm nút ▶ của YouTube.':'Chạm ▶ để xem đoạn đã chọn.')
+ try{
+  if(auto)player.loadVideoById(apiArgs(ctx,ctx.run))
+  else player.cueVideoById(apiArgs(ctx,ctx.run))
+  applyVideoRate(ctx)
+ }catch{playerStatus('Không điều khiển được trình phát. Hãy thử lại hoặc mở video gốc.')}
+}
+function playWhole(ctx){
+ if(ctx!==clipContext||!playerReady)return
+ ctx.run=null;playerStatus('Đang xem toàn video. Di chuyển thanh thời gian và lấy mốc cần đánh dấu.')
+ try{player.loadVideoById({videoId:ctx.source.youtubeId,startSeconds:0});applyVideoRate(ctx)}catch{playerStatus('Không phát được video.')}
+}
+function finishSegment(ctx,nativeEnd=false){
+ if(ctx!==clipContext||!playerReady||!ctx.run||ctx.run.finished)return
+ const run=ctx.run,now=performance.now()
+ if(!$('clipLoop').checked){
+  run.finished=true
+  try{if(!nativeEnd)player.pauseVideo()}catch{}
+  playerStatus('Đã hết đoạn. Bấm Phát đoạn để xem lại.')
+  return
+ }
+ if(run.lastRestart&&now-run.lastRestart<650)return
+ run.lastRestart=now
+ try{
+  if(nativeEnd)player.loadVideoById(apiArgs(ctx,run))
+  else{player.seekTo(run.start,true);player.playVideo()}
+  applyVideoRate(ctx)
+ }catch{playerStatus('Không lặp được đoạn này. Hãy bấm Phát đoạn.')}
+}
+function monitorPlayer(ctx){
+ if(ctx!==clipContext||!playerReady)return
+ const current=playerTime(),duration=playerDuration()
+ $('videoReadout').textContent=videoTime(current)+(duration?' / '+videoTime(duration):'')
+ try{
+  const state=player.getPlayerState(),run=ctx.run
+  if(run&&!run.finished&&duration&&(run.start>=duration||(run.end!==null&&run.end>Math.ceil(duration)))){
+   ctx.run=null;player.pauseVideo();$('clipError').textContent='Mốc vượt quá độ dài video ('+videoTime(duration)+').';playerStatus('Chỉnh mốc rồi bấm Phát đoạn.');return
+  }
+  if(state===1&&run&&!run.finished&&run.end!==null&&current>=run.end)finishSegment(ctx)
+  else if(state===0&&run&&!run.finished)finishSegment(ctx,true)
+ }catch{}
+}
+function handlePlayerState(ctx,event){
+ if(ctx!==clipContext||!playerReady)return
+ if(event.data===1){
+  // A user who presses the native Play button after a completed segment sees it again.
+  if(ctx.run?.finished){startSegment(ctx,ctx.run,true);return}
+  applyVideoRate(ctx)
+  if($('playerStatus').textContent.startsWith('Nếu video chưa chạy')||$('playerStatus').textContent.startsWith('Chạm ▶'))playerStatus('')
+ }else if(event.data===0&&ctx.run)finishSegment(ctx,true)
+ monitorPlayer(ctx)
+}
+function playerErrorMessage(code){
+ if(code===100)return 'Video đã bị xóa, đặt riêng tư hoặc không còn truy cập được.'
+ if(code===101||code===150)return 'Chủ video không cho phép nhúng vào trang khác. Hãy mở video gốc trên YouTube.'
+ if(code===153)return 'YouTube từ chối trình phát nhúng. Hãy mở video gốc hoặc thử lại trên trình duyệt khác.'
+ return 'YouTube không phát được video này (mã '+code+'). Hãy mở video gốc hoặc kiểm tra link.'
+}
+async function mountPlayer(ctx,auto){
+ destroyPlayer('Đang tải YouTube…')
+ const generation=playerGeneration
+ playerStatus('Đang kết nối YouTube…')
+ try{
+  const YT=await loadYouTubeApi()
+  if(ctx!==clipContext||generation!==playerGeneration||!$('clipDialog').open)return
+  const mount=element('div');mount.id='playerMount';$('playerShell').replaceChildren(mount)
+  const playerVars={playsinline:1,rel:0,controls:1}
+  if(/^https?:$/.test(location.protocol))playerVars.origin=location.origin
+  player=new YT.Player(mount,{
+   videoId:ctx.source.youtubeId,width:'100%',height:'100%',playerVars,
+   events:{
+    onReady:e=>{
+     if(ctx!==clipContext||generation!==playerGeneration){try{e.target.destroy()}catch{};return}
+     player=e.target;playerReady=true;setVideoControls()
+     try{player.getIframe().title='Video kỹ thuật '+ctx.source.name}catch{}
+     const config=readClipForAction()
+     if(config)startSegment(ctx,config,auto);else playerStatus('Chỉnh lại mốc rồi bấm Phát đoạn.')
+     monitorPlayer(ctx)
+     clearInterval(playerTimer);playerTimer=setInterval(()=>monitorPlayer(ctx),150)
+    },
+    onStateChange:e=>{if(generation===playerGeneration)handlePlayerState(ctx,e)},
+    onError:e=>{
+     if(ctx!==clipContext||generation!==playerGeneration)return
+     clearInterval(playerTimer);playerTimer=0;playerReady=false;ctx.run=null;setVideoControls();playerStatus(playerErrorMessage(e.data))
+    },
+    onAutoplayBlocked:()=>{if(ctx===clipContext&&generation===playerGeneration)playerStatus('Chạm nút ▶ của YouTube để bắt đầu phát.')}
+   }
+  })
+ }catch(err){
+  if(ctx!==clipContext||generation!==playerGeneration)return
+  destroyPlayer('Không tải được video.');playerStatus(err.message||'Không tải được YouTube.')
+ }
+}
+function selectClipSource(id,clip=null,auto=false){
+ const ctx=clipContext;if(!ctx)return
+ ctx.source=sourceById(id)||null;ctx.run=null
+ $('clipSource').value=ctx.source?.id||''
+ setClipFields(clip||ctx.source?.clip||BASE_CLIP);$('clipError').textContent=''
+ updateWatchLink();setVideoControls()
+ if(ctx.source)mountPlayer(ctx,auto)
+ else{destroyPlayer();playerStatus('Thêm hoặc chọn video từ thư viện.')}
+}
+function populateSources(selected=''){
+ $('clipSource').replaceChildren(new Option('Chọn video từ thư viện…',''),...db.videos.map(v=>new Option(v.name,v.id)))
+ $('clipSource').value=selected
+}
+function openClip(ctx,source,clip,auto){
+ if($('clipDialog').open)closeClip()
+ clipContext={...ctx,source:null,run:null}
+ $('clipTitle').textContent=ctx.kind==='library'?source.name:'Video kỹ thuật'
+ $('clipContext').textContent=ctx.viewOnly?'Buổi tập đã tạm dừng. Bấm Tiếp tục sau khi xem xong.':ctx.kind==='library'?'Lưu mốc mặc định để dùng khi gắn video này vào khẩu lệnh.':((ctx.taskName||task().name)+' · Dòng '+(ctx.index+1)+' · '+(ctx.row.text.trim()||'Khẩu lệnh chưa nhập'))
+ $('clipSourceGroup').hidden=ctx.kind==='library'||ctx.viewOnly
+ $('clipRemove').hidden=ctx.kind!=='row'||ctx.viewOnly||!ctx.row.video
+ $('clipSave').textContent=ctx.viewOnly?'Xong':ctx.kind==='library'?'Lưu mốc mặc định':'Lưu liên kết'
+ $('clipError').textContent=''
+ populateSources(source?.id||'')
+ $('clipDialog').showModal()
+ selectClipSource(source?.id||'',clip,auto)
+}
+function openLibraryClip(source){openClip({kind:'library'},source,source.clip||BASE_CLIP,true)}
+function openRowClip(r,index,auto=false,viewOnly=false,taskName=''){
+ const source=sourceById(r.video?.sourceId)
+ openClip({kind:'row',row:r,index,viewOnly,taskName},source,r.video&&source?r.video:null,auto)
+}
+function cleanClip(){
+ clipContext=null;destroyPlayer();playerStatus('');$('watchSource').hidden=true
+}
+function closeClip(){cleanClip();if($('clipDialog').open)$('clipDialog').close()}
+$('clipClose').onclick=()=>closeClip()
+$('clipDialog').onclose=()=>{if(!$('clipDialog').open)cleanClip()}
+$('clipSource').onchange=e=>{
+ const ctx=clipContext;if(!ctx||ctx.viewOnly)return
+ const id=e.target.value
+ selectClipSource(id,ctx.row?.video?.sourceId===id?ctx.row.video:null,false)
+}
+$('clipAddSource').onclick=()=>{
+ if(!clipContext||clipContext.viewOnly)return
+ try{player?.pauseVideo()}catch{}
+ openSourceForm(null,source=>{
+  if(!clipContext||!$('clipDialog').open)return
+  populateSources(source.id);selectClipSource(source.id,null,false)
+ })
+}
+$('clipStart').oninput=()=>{updateWatchLink();$('clipError').textContent=''}
+$('clipEnd').oninput=()=>$('clipError').textContent=''
+$('markStart').onclick=()=>{
+ if(!playerReady)return
+ $('clipStart').value=videoTime(playerTime());updateWatchLink();$('clipError').textContent=''
+}
+$('markEnd').onclick=()=>{
+ if(!playerReady)return
+ $('clipEnd').value=videoTime(Math.ceil(playerTime()));$('clipError').textContent=''
+}
+$('browseVideo').onclick=()=>playWhole(clipContext)
+$('playClip').onclick=()=>{const clip=readClipForAction();if(clip)startSegment(clipContext,clip,true)}
+$('clipRate').onchange=()=>applyVideoRate(clipContext)
+$('clipLoop').onchange=()=>{if(clipContext?.run)clipContext.run.loop=$('clipLoop').checked}
+$('clipSave').onclick=()=>{
+ const ctx=clipContext;if(!ctx)return
+ if(ctx.viewOnly){closeClip();return}
+ const config=readClipForAction();if(!config)return
+ if(ctx.kind==='library')ctx.source.clip={...config}
+ else ctx.row.video={sourceId:ctx.source.id,...config}
+ save();closeClip();render();renderLibrary()
+}
+$('clipRemove').onclick=()=>{
+ const ctx=clipContext;if(!ctx||ctx.kind!=='row'||ctx.viewOnly)return
+ delete ctx.row.video;save();closeClip();render();renderLibrary()
+}
+$('stageVideo').onclick=()=>{
+ if(!active||!sourceById(row?.video?.sourceId))return
+ pauseTraining();openRowClip(row,task().rows.indexOf(row),true,true)
+}
+
+theme();render();renderLibrary()
 </script>
 </html>
