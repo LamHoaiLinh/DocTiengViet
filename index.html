@@ -91,6 +91,27 @@ body.active #tabs{display:none}
 #clipRemove{color:#a32721}
 #clipHelp{font-size:12px;margin-top:7px}
 @media(max-width:500px){#clipDialog{padding:12px}#clipSourceGroup{gap:5px}#clipAddSource{font-size:12px;padding:10px 6px}#libraryPane{padding:14px}}
+/* Per-command reading preference and device pairing */
+.row .skipRead{display:flex;align-items:center;gap:4px;flex:none;margin-left:auto;white-space:nowrap;font-size:12px;color:#596881;padding:4px 0}
+.row .skipRead input{margin:0;width:15px;height:15px;accent-color:var(--a)}
+.row.skip .skipRead{color:var(--a);font-weight:700}
+.row.skip .videoLabel{color:#33425c}
+#syncSection{border-top:1px solid #e4e9f2;margin:16px 0 0;padding:12px 0}
+#syncSection button{margin-top:8px}
+#syncPrefsStatus{margin-top:7px;overflow-wrap:anywhere}
+#syncDialog{width:min(95%,480px);max-height:calc(100dvh - 20px);overflow:auto;padding:16px}
+#syncDialog p{margin:8px 0}
+#syncDialog small{overflow-wrap:anywhere}
+#syncDialog .syncCard{border:1px solid #d8dfeb;border-radius:14px;padding:12px;margin:12px 0;background:var(--bg)}
+#syncDialog .syncCard button{width:100%;margin-top:8px}
+#syncCodeInput{width:100%;text-align:center;font-size:23px;font-weight:700;letter-spacing:.18em;border:1px solid #d8dfeb;border-radius:12px;padding:12px 6px;margin:7px 0;text-transform:uppercase}
+#syncCodeDisplay{font-size:clamp(30px,8vw,46px);font-weight:800;letter-spacing:.13em;text-align:center;color:var(--a);user-select:all}
+#syncVerify{font-size:20px;font-weight:700;color:var(--a);letter-spacing:.1em}
+#syncStatus{margin:12px 0;color:#33425c;white-space:pre-wrap}
+#syncHostSummary,#syncJoinSummary{white-space:pre-line}
+#syncApprovalHost button,#syncApprovalJoin button{width:100%;margin-top:8px}
+#syncDialog .syncBottom{display:flex;gap:6px;margin-top:14px}
+#syncDialog .syncBottom button{flex:1}
 </style>
 <header><div class="flex"><svg viewBox="0 0 30 30"><path d="M3 12v6m6-11v16M15 2v26m6-20v14m6-10v6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div><b>Võ lệnh</b><small>Ôn thi Vovinam</small></div></div><button id="settings">⚙ Cài đặt</button></header>
 <div id="warning" role="alert"></div>
@@ -154,7 +175,25 @@ body.active #tabs{display:none}
 <div id="clipSaveActions"><button id="clipRemove" hidden>Bỏ liên kết</button><button id="clipSave" class="primary">Lưu liên kết</button></div>
 </dialog>
 <dialog id="naming"><form id="form"><h2 id="titleName"></h2><input type="text" id="nameInput" required maxlength="80" placeholder="Ví dụ – Phản đòn tay"><div class="flex"><button type="button" onclick="this.closest('dialog').close()">Hủy</button><button class="primary">Lưu</button></div></form></dialog>
-<dialog id="prefs"><h2>Cài đặt</h2><p>Thời gian mặc định cho dòng mới</p><button id="defaultTime"></button><p>Tông màu</p><div id="colors"></div><p>Giọng đọc tiếng Việt</p><select id="voice"></select><div id="backup"><h2>Sao lưu dữ liệu</h2><div class="flex" style="margin-top:10px"><button id="exportJson">Xuất JSON</button><button id="importJson">Nhập JSON</button></div><input type="file" id="importFile" accept=".json,application/json" hidden><small id="backupStatus" role="status">Sao lưu tác vụ, thời gian, thư viện video và cài đặt.</small></div><div class="flex"><button id="test">Nghe thử</button><button class="primary" id="done">Xong</button></div></dialog>
+<dialog id="prefs"><h2>Cài đặt</h2><p>Thời gian mặc định cho dòng mới</p><button id="defaultTime"></button><p>Tông màu</p><div id="colors"></div><p>Giọng đọc tiếng Việt</p><select id="voice"></select><div id="syncSection"><h2>Đồng bộ thiết bị</h2><button id="openSync">⇄ Đồng bộ bằng mã</button><small id="syncPrefsStatus">Chưa kết nối thiết bị khác.</small><button id="syncRestore" hidden>Khôi phục bản trước đồng bộ</button></div><div id="backup"><h2>Sao lưu dữ liệu</h2><div class="flex" style="margin-top:10px"><button id="exportJson">Xuất JSON</button><button id="importJson">Nhập JSON</button></div><input type="file" id="importFile" accept=".json,application/json" hidden><small id="backupStatus" role="status">Sao lưu tác vụ, thời gian, thư viện video và cài đặt.</small></div><div class="flex"><button id="test">Nghe thử</button><button class="primary" id="done">Xong</button></div></dialog>
+<dialog id="syncDialog">
+<div class="flex between"><h2>Đồng bộ hai thiết bị</h2><button id="syncClose" aria-label="Đóng đồng bộ">✕</button></div>
+<small>Đồng bộ tác vụ, thời gian và thư viện video. Giọng đọc, màu giao diện và chế độ đọc giữ riêng trên mỗi máy.</small>
+<div id="syncIdle">
+ <div class="syncCard"><strong>Tạo mã trên một thiết bị</strong><button id="syncCreate" class="primary">Tạo mã 6 ký tự</button></div>
+ <div class="syncCard"><label for="syncCodeInput"><strong>Nhập mã trên thiết bị còn lại</strong></label><input id="syncCodeInput" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234"><button id="syncJoin">Kết nối</button></div>
+</div>
+<div id="syncSession" hidden>
+ <div class="syncCard" id="syncCodeCard"><small>Mã kết nối</small><div id="syncCodeDisplay">••••••</div><button id="syncCopy" hidden>Sao chép mã</button></div>
+ <div class="syncCard" id="syncCheckCard" hidden><small>Đối chiếu 4 số này trên cả hai thiết bị</small><div id="syncVerify"></div><small>Chỉ xác nhận khi mã kiểm tra trùng nhau.</small></div>
+ <div id="syncApprovalHost" hidden><small id="syncHostSummary"></small><button id="syncUseHost" class="primary">Dùng dữ liệu máy này cho cả hai</button><button id="syncUseJoin">Dùng dữ liệu máy kia cho cả hai</button></div>
+ <div id="syncApprovalJoin" hidden><small id="syncJoinSummary"></small><button id="syncAccept" class="primary">Đúng thiết bị – Xác nhận</button><button id="syncReject">Từ chối</button></div>
+ <button id="syncNow" hidden class="primary" style="width:100%">⇄ Đồng bộ ngay</button>
+</div>
+<div id="syncStatus" role="status">Chưa kết nối thiết bị khác.</div>
+<small>Cả hai máy cần mở Võ Lệnh và có mạng. Sau khi ghép, thay đổi được đồng bộ khi còn kết nối. Mã chờ ghép có hiệu lực tối đa 5 phút.</small>
+<div class="syncBottom"><button id="syncDisconnect" hidden>Ngắt kết nối</button><button id="syncDone" class="primary">Xong</button></div>
+</dialog>
 <dialog id="pasteDialog"><h2>Dán khẩu lệnh</h2><p>Chạm giữ ô bên dưới, chọn Dán trong menu của thiết bị rồi xác nhận.</p><textarea id="pasteText" rows="3" placeholder="Dán nội dung tại đây"></textarea><div class="flex"><button id="cancelPaste">Hủy</button><button id="confirmPaste" class="primary">Xác nhận</button></div></dialog>
 <dialog id="time"><h2 id="timeTitle">Thời gian thực hiện</h2><small id="timeScope" hidden></small><div style="display:flex;text-align:center;margin-top:16px"><span style="flex:1">Phút</span><span style="flex:1">Giây</span></div>
 <div id="drums" class="flex"><div class="wheel"></div>•<div class="wheel"></div></div>
@@ -168,8 +207,8 @@ if(!Array.isArray(db.videos))db.videos=[]
 const VIDEO_RATES=[0.25,0.5,0.75,1,1.25,1.5,2], BASE_CLIP={start:0,end:null,rate:1,loop:true}
 const sourceById=id=>db.videos.find(v=>v.id===id)
 const ytIdValid=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(id)
-function save(){try{localStorage.voLenh=JSON.stringify(db)}catch{$('warning').textContent='Trình duyệt không lưu được thay đổi.'}}
-const task=()=>db.tasks[db.index], valid=()=>task().rows.filter(r=>r.text.trim())
+function save(){try{localStorage.voLenh=JSON.stringify(db);syncLocalChanged()}catch{$('warning').textContent='Trình duyệt không lưu được thay đổi.'}}
+const task=()=>db.tasks[db.index], valid=()=>task().rows.filter(r=>r.text.trim()&&!r.noRead)
 const themes=[['Lam','#1754bc'],['Ngọc','#007366'],['Tím','#7041b6'],['Đỏ','#ac2c43'],['Cam','#a74a09'],['Đêm','#33425c']]
 function theme(){
  const a=themes[db.color][1]
@@ -211,13 +250,13 @@ $('allTime').onclick=()=>{
 const modes=[...document.querySelectorAll('[name=mode]')]
 modes.forEach((m,i)=>m.onchange=()=>{db.mode=i;save();preview()})
 function preview(){
- const list=valid(),first=list[0]
- $('count').textContent=list.length+' khẩu lệnh'
+ const list=valid(),first=list[0],skipped=task().rows.filter(r=>r.text.trim()&&r.noRead).length
+ $('count').textContent=list.length+' khẩu lệnh'+(skipped?' · '+skipped+' không đọc':'')
  $('allTime').disabled=!task().rows.length
  modes[db.mode].checked=true
  $('hint').textContent=['Đọc từ trên xuống, mỗi dòng một lần.','Đảo thứ tự, mỗi dòng đúng một lần.','Có thể lặp lại bất kỳ dòng nào đến khi bạn bấm Dừng.'][db.mode]
  $('status').textContent='SẴN SÀNG  ·  '+list.length+' KHẨU LỆNH'
- $('cue').textContent=!first?'Nhập khẩu lệnh bên dưới':db.mode?task().name:first.text
+ $('cue').textContent=!first?(skipped?'Không có khẩu lệnh cần đọc':'Nhập khẩu lệnh bên dưới'):db.mode?task().name:first.text
  $('clock').textContent=first&&!db.mode?fmt(first.t):'–:––'
  $('play').disabled=!first;$('bar').style.width='100%'
 }
@@ -287,7 +326,7 @@ $('confirmPaste').onclick=()=>{
 $('pasteDialog').onclose=()=>{pasteTarget=null}
 function appendRow(r,i){
  const div=document.createElement('div');div.className='row'
- div.innerHTML='<span></span><textarea rows="1" placeholder="Nhập khẩu lệnh"></textarea><button class="paste" type="button">Dán</button><button class="timeButton"></button><button class="del">×</button><div class="videoLine"><button class="rowVideo"></button><div class="videoLabel"></div></div>'
+ div.innerHTML='<span></span><textarea rows="1" placeholder="Nhập khẩu lệnh"></textarea><button class="paste" type="button">Dán</button><button class="timeButton"></button><button class="del">×</button><div class="videoLine"><button class="rowVideo"></button><div class="videoLabel"></div><label class="skipRead"><input type="checkbox">Không đọc</label></div>'
  const [n,input,paste,time,del]=div.children;n.textContent=i+1;input.value=r.text;time.textContent=fmt(r.t)
  input.setAttribute('aria-label','Khẩu lệnh '+(i+1));del.setAttribute('aria-label','Xóa dòng '+(i+1));paste.setAttribute('aria-label','Dán vào dòng '+(i+1))
  input.onfocus=()=>setEditing(div)
@@ -297,6 +336,10 @@ function appendRow(r,i){
  time.onclick=()=>choose(r)
  del.onclick=()=>{if(!r.text||confirm('Xóa dòng '+(i+1)+'?')){task().rows.splice(i,1);save();render()}}
  const videoLine=div.querySelector('.videoLine'),linkButton=videoLine.querySelector('.rowVideo'),label=videoLine.querySelector('.videoLabel')
+ const skipBox=videoLine.querySelector('input')
+ skipBox.checked=!!r.noRead;skipBox.setAttribute('aria-label','Không đọc dòng '+(i+1))
+ div.classList.toggle('skip',!!r.noRead)
+ skipBox.onchange=()=>{if(skipBox.checked)r.noRead=true;else delete r.noRead;div.classList.toggle('skip',skipBox.checked);save();preview()}
  const source=sourceById(r.video?.sourceId)
  linkButton.textContent=source?'▶ Video':'＋ Video'
  linkButton.setAttribute('aria-label',(source?'Xem video':'Gắn video')+' cho dòng '+(i+1))
@@ -331,7 +374,7 @@ function copyName(source){
  }
 }
 function cloneTask(source,name){
- return {name,rows:source.rows.map(r=>({text:r.text,t:r.t,...(r.video?{video:{...r.video}}:{})}))}
+ return {name,rows:source.rows.map(r=>({text:r.text,t:r.t,...(r.noRead?{noRead:true}:{}),...(r.video?{video:{...r.video}}:{})}))}
 }
 function naming(action){
  const source=task(),create=action==='create',duplicate=action==='duplicate'
@@ -358,13 +401,13 @@ function loadVoices(){
 }
 if(synth)synth.onvoiceschanged=loadVoices
 $('voice').onchange=e=>{db.voice=e.target.value;save()}
-function backupData(){return JSON.stringify({format:'voLenh',version:2,...db},null,2)}
+function backupData(){return JSON.stringify({format:'voLenh',version:3,...db},null,2)}
 function decodeBackup(raw){
  const data=JSON.parse(raw)
  const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
  const duration=v=>integer(v,1,3599)
  if(!data||typeof data!=='object'||Array.isArray(data)||
-    (data.format!==undefined&&(data.format!=='voLenh'||![1,2].includes(data.version)))||
+    (data.format!==undefined&&(data.format!=='voLenh'||![1,2,3].includes(data.version)))||
     !Array.isArray(data.tasks)||!data.tasks.length||
     !duration(data.t)||!integer(data.index,0,data.tasks.length-1)||
     !integer(data.color,0,themes.length-1)||!integer(data.mode,0,2)||typeof data.voice!=='string')
@@ -374,11 +417,13 @@ function decodeBackup(raw){
   if(!t||typeof t.name!=='string'||!t.name.trim()||!Array.isArray(t.rows))throw Error('Tác vụ không hợp lệ.')
   return {name:t.name,rows:t.rows.map(r=>{
    if(!r||typeof r.text!=='string'||!duration(r.t))throw Error('Khẩu lệnh hoặc thời gian không hợp lệ.')
+   if(r.noRead!==undefined&&typeof r.noRead!=='boolean')throw Error('Tùy chọn Không đọc không hợp lệ.')
+   const base={text:r.text,t:r.t,...(r.noRead?{noRead:true}:{})}
    if(r.video!==undefined&&r.video!==null){
     if(!r.video||!ids.has(r.video.sourceId))throw Error('Khẩu lệnh tham chiếu đến video không có trong thư viện.')
-    return {text:r.text,t:r.t,video:{sourceId:r.video.sourceId,...decodeSegment(r.video)}}
+    return {...base,video:{sourceId:r.video.sourceId,...decodeSegment(r.video)}}
    }
-   return {text:r.text,t:r.t}
+   return base
   })}
  })
  return {index:data.index,t:data.t,color:data.color,mode:data.mode,voice:data.voice,tasks,videos}
@@ -399,17 +444,17 @@ $('importFile').onchange=async e=>{
  try{
   const data=decodeBackup(await file.text())
   const rows=data.tasks.reduce((n,t)=>n+t.rows.length,0)
-  if(!confirm('Nhập '+data.tasks.length+' tác vụ, '+rows+' dòng khẩu lệnh và '+data.videos.length+' video? Dữ liệu và cài đặt hiện tại sẽ được thay thế. Bạn có thể hủy và Xuất JSON để sao lưu trước.')){
+  if(!confirm('Nhập '+data.tasks.length+' tác vụ, '+rows+' dòng khẩu lệnh và '+data.videos.length+' video? Dữ liệu và cài đặt hiện tại sẽ được thay thế. Bạn có thể hủy và Xuất JSON để sao lưu trước.'+(syncSession?.phase==='linked'?' Thiết bị đang kết nối cũng sẽ nhận dữ liệu mới.':''))){
    backupStatus('Đã hủy nhập. Giữ nguyên dữ liệu hiện tại.');return
   }
   // Save before switching the in-memory data so quota failures preserve the old list.
   localStorage.voLenh=JSON.stringify(data)
-  db=data;cancel();theme();render();renderLibrary();loadVoices();$('defaultTime').textContent=fmt(db.t)
+  db=data;cancel();theme();render();renderLibrary();loadVoices();syncLocalChanged();$('defaultTime').textContent=fmt(db.t)
   backupStatus('Đã nhập thành công '+data.tasks.length+' tác vụ, '+rows+' dòng và '+data.videos.length+' video.')
  }catch(err){backupStatus('Không nhập được JSON: '+err.message+'. Dữ liệu hiện tại được giữ nguyên.')}
  finally{e.target.value=''}
 }
-$('settings').onclick=()=>{loadVoices();$('defaultTime').textContent=fmt(db.t);backupStatus('Sao lưu tác vụ, thời gian, thư viện video và cài đặt.');$('prefs').showModal()}
+$('settings').onclick=()=>{renderSync();loadVoices();$('defaultTime').textContent=fmt(db.t);backupStatus('Sao lưu tác vụ, thời gian, thư viện video và cài đặt.');$('prefs').showModal()}
 $('done').onclick=()=>$('prefs').close()
 $('prefs').onclose=()=>{if(!active)cancel()}
 let token=0,utter,watch,interval,active=false,paused=false,reading=false,queue,pos,row,left,end,lock
@@ -912,6 +957,304 @@ $('stageVideo').onclick=()=>{
  pauseTraining();openRowClip(row,task().rows.indexOf(row),true,true)
 }
 
-theme();render();renderLibrary()
+/* Device sync: one-time pairing, authenticated by user confirmation, then a
+   bidirectional WebRTC data channel with acknowledgement and conflict checks. */
+const SYNC_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
+ SYNC_PREFIX='volenh-sync-v1-', SYNC_LABEL='volenh-sync-v1', SYNC_LIMIT=1500000,
+ SYNC_BACKUP_KEY='voLenhSyncBackup'
+let syncSession=null,syncMessage='Chưa kết nối thiết bị khác.',peerLoader=null
+function syncRandom(n,alphabet=SYNC_CHARS){
+ const bytes=new Uint8Array(n)
+ if(!window.crypto?.getRandomValues)throw Error('Trình duyệt không hỗ trợ tạo mã an toàn.')
+ // Rejection sampling avoids bias for alphabets shorter than 256 entries.
+ let result=''
+ while(result.length<n){
+  window.crypto.getRandomValues(bytes)
+  for(const b of bytes){if(b<256-256%alphabet.length){result+=alphabet[b%alphabet.length];if(result.length===n)break}}
+ }
+ return result
+}
+function syncCode(){
+ let code
+ do{code=syncRandom(6)}while(!/[A-Z]/.test(code)||!/[2-9]/.test(code))
+ return code
+}
+function normalizeSyncCode(value){return String(value).trim().toUpperCase()}
+function syncCodeValid(code){return /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(code)}
+function syncSnapshot(){return JSON.stringify({format:SYNC_LABEL,t:db.t,tasks:db.tasks,videos:db.videos})}
+function syncSummary(){return {tasks:db.tasks.length,rows:db.tasks.reduce((n,t)=>n+t.rows.length,0),videos:db.videos.length}}
+function validSummary(s){return !!s&&['tasks','rows','videos'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0)}
+function summaryText(s){return s.tasks+' tác vụ · '+s.rows+' dòng · '+s.videos+' video'}
+function syncDecode(raw){
+ if(typeof raw!=='string'||raw.length>SYNC_LIMIT)throw Error('Dữ liệu đồng bộ quá lớn hoặc sai định dạng.')
+ const source=JSON.parse(raw)
+ if(!source||source.format!==SYNC_LABEL||!Array.isArray(source.tasks)||!source.tasks.length||!Array.isArray(source.videos))throw Error('Dữ liệu đồng bộ không hợp lệ.')
+ const selected=source.tasks.findIndex(t=>t&&t.name===task().name)
+ return decodeBackup(JSON.stringify({format:'voLenh',version:3,index:selected>=0?selected:Math.min(db.index,source.tasks.length-1),t:source.t,color:db.color,mode:db.mode,voice:db.voice,tasks:source.tasks,videos:source.videos}))
+}
+function syncStatus(message){
+ syncMessage=message;renderSync()
+}
+function renderSync(){
+ const s=syncSession
+ $('syncIdle').hidden=!!s;$('syncSession').hidden=!s
+ $('syncDisconnect').hidden=!s;$('syncNow').hidden=s?.phase!=='linked'
+ $('syncCodeDisplay').textContent=s?.ready?s.code:'••••••'
+ $('syncCopy').hidden=!(s?.ready&&s.role==='host'&&s.phase==='waiting')
+ $('syncCheckCard').hidden=!s?.verify||s.phase==='linked'
+ $('syncVerify').textContent=s?.verify||''
+ $('syncApprovalHost').hidden=s?.phase!=='approve-host'
+ $('syncApprovalJoin').hidden=s?.phase!=='approve-join'
+ if(s?.phase==='approve-host')$('syncHostSummary').textContent='Máy này: '+summaryText(syncSummary())+'\nMáy kia: '+summaryText(s.remoteSummary)+'. Chọn bản dữ liệu dùng cho cả hai máy. Bản cũ của máy nhận sẽ được sao lưu.'
+ if(s?.phase==='approve-join')$('syncJoinSummary').textContent='Máy tạo mã: '+summaryText(s.remoteSummary)+'\nMáy này: '+summaryText(syncSummary())+'. '+(s.direction==='host'?'Dữ liệu máy tạo mã sẽ thay thế dữ liệu trên máy này.':'Dữ liệu máy này sẽ được gửi sang máy tạo mã.')+' Bản cũ của máy nhận sẽ được sao lưu.'
+ $('syncStatus').textContent=syncMessage
+ $('syncPrefsStatus').textContent=s?.phase==='linked'?'Đang đồng bộ trực tiếp · '+s.code:syncMessage
+ try{$('syncRestore').hidden=!localStorage[SYNC_BACKUP_KEY]}catch{$('syncRestore').hidden=true}
+}
+function syncActive(s){return s&&syncSession===s}
+function syncEnd(message='Đã ngắt kết nối. Dữ liệu trên máy được giữ nguyên.'){
+ const s=syncSession;syncSession=null
+ if(s){clearInterval(s.timer);try{s.conn?.close()}catch{};try{s.peer?.destroy()}catch{}}
+ syncStatus(message)
+}
+function syncConflict(s,message='Hai thiết bị vừa có thay đổi khác nhau. Dữ liệu trên cả hai được giữ nguyên. Hãy ghép lại và chọn bản cần dùng.'){
+ if(!syncActive(s)||s.phase==='conflict')return
+ s.phase='conflict';s.conflictMessage=message
+ try{if(s.conn?.open)s.conn.send(JSON.stringify({type:'conflict',protocol:SYNC_LABEL}))}catch{}
+ syncStatus(message)
+ setTimeout(()=>{if(syncActive(s))syncEnd(message)},300)
+}
+function syncSend(s,message){
+ if(!syncActive(s)||!s.conn?.open)return false
+ try{s.conn.send(JSON.stringify({protocol:SYNC_LABEL,...message}));return true}
+ catch{syncEnd('Không gửi được dữ liệu. Hãy kết nối lại hoặc xuất/nhập JSON.');return false}
+}
+function loadPeerJS(){
+ if(window.Peer)return Promise.resolve(window.Peer)
+ if(peerLoader)return peerLoader
+ peerLoader=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');let settled=false,timer
+  const finish=err=>{
+   if(settled)return;settled=true;clearTimeout(timer)
+   if(err){script.remove();reject(err)}else resolve(window.Peer)
+  }
+  script.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'
+  script.async=true;script.crossOrigin='anonymous'
+  script.onload=()=>finish(window.Peer?null:Error('Không tải được thư viện kết nối.'))
+  script.onerror=()=>finish(Error('Không tải được thư viện kết nối. Kiểm tra mạng rồi thử lại.'))
+  timer=setTimeout(()=>finish(Error('Kết nối tải quá lâu. Kiểm tra mạng rồi thử lại.')),15000)
+  document.head.append(script)
+ })
+ peerLoader.catch(()=>{peerLoader=null})
+ return peerLoader
+}
+function syncPhase(s,phase,message,wait=120000){
+ if(!syncActive(s))return
+ s.phase=phase;s.deadline=wait?Date.now()+wait:0;syncStatus(message)
+}
+function syncBlocked(){
+ return active||['clipDialog','sourceDialog','naming','time','pasteDialog'].some(id=>$(id).open)||
+ !!document.activeElement?.matches?.('#rows textarea')
+}
+function applySyncSnapshot(raw,initial=false){
+ // Validate all links, times and flags before committing any changes.
+ const data=syncDecode(raw),old=backupData()
+ if(initial&&syncSnapshot()!==raw)localStorage[SYNC_BACKUP_KEY]=old
+ localStorage.voLenh=JSON.stringify(data)
+ db=data;render();renderLibrary();$('defaultTime').textContent=fmt(db.t)
+}
+function syncLocalChanged(){
+ if(syncSession?.phase==='linked')syncSession.changeAt=Date.now()+450
+}
+function syncInitialSend(s){
+ if(!syncActive(s))return
+ const snapshot=syncSnapshot()
+ if(snapshot.length>SYNC_LIMIT){syncConflict(s,'Dữ liệu quá lớn để đồng bộ trực tiếp. Hãy dùng xuất/nhập JSON.');return}
+ const rev=syncRandom(16)
+ s.out={rev,snapshot,initial:true}
+ syncPhase(s,'initial-send','Đang gửi dữ liệu đã xác nhận sang thiết bị kia…',120000)
+ syncSend(s,{type:'initial',rev,payload:snapshot})
+}
+function syncApproveHost(direction){
+ const s=syncSession;if(s?.phase!=='approve-host')return
+ s.direction=direction
+ // If this device is the receiver, protect any changes made after approval.
+ if(direction==='join')s.approvedSnapshot=syncSnapshot()
+ syncPhase(s,'wait-approval','Chờ thiết bị kia xác nhận chiều đồng bộ…')
+ syncSend(s,{type:'offer',direction,summary:syncSummary()})
+}
+function syncApproveJoin(){
+ const s=syncSession;if(s?.phase!=='approve-join')return
+ if(s.direction==='host'){
+  s.approvedSnapshot=syncSnapshot()
+  syncPhase(s,'initial-receive','Đang chờ dữ liệu từ thiết bị tạo mã…')
+  syncSend(s,{type:'approve'})
+ }else{
+  syncPhase(s,'initial-send','Đang chuẩn bị gửi dữ liệu…')
+  if(syncSend(s,{type:'approve'}))syncInitialSend(s)
+ }
+}
+function syncReceive(s,raw){
+ if(!syncActive(s))return
+ try{
+  if(typeof raw!=='string'||raw.length>SYNC_LIMIT*3+100000)throw Error('Thông điệp không hợp lệ.')
+  const m=JSON.parse(raw)
+  if(!m||m.protocol!==SYNC_LABEL||typeof m.type!=='string')throw Error('Phiên bản thiết bị không tương thích.')
+  if(m.type==='conflict'){syncEnd('Thiết bị kia báo có thay đổi khác hoặc không thể lưu. Dữ liệu trên máy này vẫn được giữ.');return}
+  if(m.type==='reject'){syncEnd('Thiết bị kia đã từ chối kết nối.');return}
+  if(m.type==='hello'&&s.role==='host'&&s.phase==='await-hello'){
+   if(!/^\d{4}$/.test(m.verify)||!validSummary(m.summary))throw Error('Yêu cầu ghép nối không hợp lệ.')
+   s.verify=m.verify;s.remoteSummary=m.summary
+   syncPhase(s,'approve-host','Đối chiếu mã kiểm tra với thiết bị kia, sau đó chọn dữ liệu dùng chung.');return
+  }
+  if(m.type==='offer'&&s.role==='join'&&s.phase==='wait-offer'){
+   if(!['host','join'].includes(m.direction)||!validSummary(m.summary))throw Error('Yêu cầu đồng bộ không hợp lệ.')
+   s.direction=m.direction;s.remoteSummary=m.summary
+   syncPhase(s,'approve-join','Xác nhận mã kiểm tra và chiều đồng bộ.');return
+  }
+  if(m.type==='approve'&&s.role==='host'&&s.phase==='wait-approval'){
+   if(s.direction==='host')syncInitialSend(s)
+   else syncPhase(s,'initial-receive','Đang chờ dữ liệu từ thiết bị kia…')
+   return
+  }
+  if(m.type==='ack'&&s.out&&m.rev===s.out.rev){
+   s.revision=s.out.rev;s.baseline=s.out.snapshot;s.out=null
+   syncPhase(s,'linked','Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN'),0);return
+  }
+  if(m.type==='initial'&&s.phase==='initial-receive'){
+   if(s.incoming||!validRevision(m.rev)||typeof m.payload!=='string'||m.payload.length>SYNC_LIMIT)throw Error('Bản dữ liệu không hợp lệ.')
+   s.incoming=m;syncPump(s);return
+  }
+  if(m.type==='update'&&s.phase==='linked'){
+   if(!validRevision(m.rev)||typeof m.payload!=='string'||m.payload.length>SYNC_LIMIT)throw Error('Bản cập nhật không hợp lệ.')
+   // Never overwrite an outstanding local edit or a mismatched revision.
+   if(s.out||s.incoming||m.base!==s.revision||syncSnapshot()!==s.baseline){syncConflict(s);return}
+   s.incoming=m;syncPump(s);return
+  }
+ }catch(err){syncConflict(s,'Không thể nhận dữ liệu: '+err.message+' Dữ liệu trên máy được giữ nguyên.')}
+}
+function validRevision(rev){return typeof rev==='string'&&rev.length===16&&[...rev].every(c=>SYNC_CHARS.includes(c))}
+function syncPump(s,force=false){
+ if(!syncActive(s)||s.phase==='conflict')return
+ if(s.deadline&&Date.now()>s.deadline){syncEnd('Mã hoặc yêu cầu kết nối đã hết hạn. Hãy tạo mã mới.');return}
+ if(s.incoming){
+  const m=s.incoming,initial=m.type==='initial'
+  if(syncSnapshot()!==(initial?s.approvedSnapshot:s.baseline)){syncConflict(s);return}
+  if(syncBlocked()){
+   const notice='Có dữ liệu mới đang chờ. Dừng buổi tập hoặc đóng cửa sổ chỉnh sửa để nhận.'
+   if(syncMessage!==notice)syncStatus(notice)
+   return
+  }
+  try{
+   applySyncSnapshot(m.payload,initial)
+   s.incoming=null;s.revision=m.rev;s.baseline=syncSnapshot()
+   syncPhase(s,'linked','Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN'),0)
+   syncSend(s,{type:'ack',rev:m.rev})
+  }catch(err){syncConflict(s,'Không thể lưu dữ liệu nhận được: '+err.message+' Dữ liệu cũ vẫn được giữ.')}
+  return
+ }
+ if(s.phase!=='linked')return
+ if(s.out){
+  if(force)syncStatus('Đang chờ thiết bị kia xác nhận đã nhận dữ liệu…')
+  return
+ }
+ if(!force&&s.changeAt&&Date.now()<s.changeAt)return
+ const snapshot=syncSnapshot()
+ if(snapshot===s.baseline){if(force)syncStatus('Dữ liệu hai thiết bị đã đồng bộ.');return}
+ if(snapshot.length>SYNC_LIMIT){syncConflict(s,'Dữ liệu quá lớn để đồng bộ trực tiếp. Hãy dùng xuất/nhập JSON.');return}
+ const rev=syncRandom(16)
+ s.out={rev,snapshot,initial:false}
+ syncStatus('Đang gửi thay đổi sang thiết bị kia…')
+ syncSend(s,{type:'update',base:s.revision,rev,payload:snapshot})
+}
+function attachSyncConnection(s,conn){
+ if(!syncActive(s)||s.conn||conn.label!==SYNC_LABEL){try{conn.close()}catch{};return}
+ s.conn=conn
+ let opened=false
+ const onOpen=()=>{
+  if(!syncActive(s)||opened)return;opened=true
+  if(s.role==='host')syncPhase(s,'await-hello','Đang xác minh thiết bị kia…',60000)
+  else{
+   s.verify=syncRandom(4,'0123456789')
+   syncPhase(s,'wait-offer','Đã tìm thấy thiết bị tạo mã. Chờ máy đó chọn chiều đồng bộ.')
+   syncSend(s,{type:'hello',verify:s.verify,summary:syncSummary()})
+  }
+ }
+ conn.on('data',data=>syncReceive(s,data))
+ conn.on('open',onOpen)
+ conn.on('close',()=>{if(syncActive(s))syncEnd(s.conflictMessage||'Kết nối đã đóng. Dữ liệu trên máy vẫn được lưu.')})
+ conn.on('error',()=>{if(syncActive(s))syncEnd('Lỗi đường truyền giữa hai thiết bị. Hãy tạo mã mới hoặc dùng JSON.')})
+ if(conn.open)onOpen()
+}
+async function beginSync(role,code=''){
+ if(syncSession||active)return
+ if(role==='join'){
+  code=normalizeSyncCode(code)
+  if(!syncCodeValid(code)){syncStatus('Nhập đúng mã 6 ký tự hiện trên thiết bị tạo mã.');return}
+ }
+ try{if(role==='host')code=syncCode()}catch(err){syncStatus(err.message);return}
+ const s={role,code,ready:false,phase:'starting',deadline:Date.now()+30000,peer:null,conn:null,revision:null,baseline:null,out:null,incoming:null,changeAt:0}
+ syncSession=s;s.timer=setInterval(()=>syncPump(s),500)
+ syncStatus('Đang kết nối dịch vụ ghép nối…')
+ try{
+  const Peer=await loadPeerJS()
+  if(!syncActive(s))return
+  const peer=role==='host'?new Peer(SYNC_PREFIX+code):new Peer()
+  s.peer=peer
+  peer.on('connection',conn=>{
+   if(!syncActive(s)||role!=='host'||s.phase!=='waiting'){try{conn.close()}catch{};return}
+   syncPhase(s,'connecting','Có thiết bị đang yêu cầu kết nối…',45000);attachSyncConnection(s,conn)
+  })
+  peer.on('error',err=>{
+   if(!syncActive(s))return
+   const message=err?.type==='unavailable-id'?'Mã đang được dùng. Hãy tạo mã mới.':err?.type==='peer-unavailable'?'Không tìm thấy mã. Kiểm tra thiết bị tạo mã vẫn mở ứng dụng.':'Không thể ghép nối qua mạng. Thử lại khi cả hai máy cùng Wi-Fi hoặc dùng JSON.'
+   syncEnd(message)
+  })
+  peer.on('disconnected',()=>{
+   if(!syncActive(s))return
+   if(!s.conn?.open)syncEnd('Mất kết nối dịch vụ ghép nối. Hãy tạo mã mới.')
+  })
+  peer.on('open',()=>{
+   if(!syncActive(s))return;s.ready=true
+   if(role==='host')syncPhase(s,'waiting','Trên máy kia, nhập mã 6 ký tự này. Mã sẽ hết hạn sau 5 phút.',300000)
+   else{
+    syncPhase(s,'connecting','Đang tìm máy tạo mã…',45000)
+    const conn=peer.connect(SYNC_PREFIX+code,{label:SYNC_LABEL,reliable:true})
+    attachSyncConnection(s,conn)
+   }
+  })
+ }catch(err){if(syncActive(s))syncEnd(err.message||'Không kết nối được.')}
+}
+$('openSync').onclick=()=>{renderSync();$('syncDialog').showModal()}
+$('syncClose').onclick=$('syncDone').onclick=()=>$('syncDialog').close()
+$('syncCreate').onclick=()=>beginSync('host')
+$('syncCodeInput').oninput=e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)
+$('syncJoin').onclick=()=>beginSync('join',$('syncCodeInput').value)
+$('syncCopy').onclick=async()=>{
+ const s=syncSession;if(!s?.ready)return
+ try{await navigator.clipboard.writeText(s.code);if(syncActive(s))syncStatus('Đã sao chép mã kết nối.')}
+ catch{if(syncActive(s))syncStatus('Chạm giữ mã để sao chép, hoặc nhập bằng tay trên máy kia.')}
+}
+$('syncUseHost').onclick=()=>syncApproveHost('host')
+$('syncUseJoin').onclick=()=>syncApproveHost('join')
+$('syncAccept').onclick=()=>syncApproveJoin()
+$('syncReject').onclick=()=>{
+ const s=syncSession;if(!s)return
+ syncSend(s,{type:'reject'});setTimeout(()=>{if(syncActive(s))syncEnd('Đã từ chối kết nối.')},200)
+}
+$('syncNow').onclick=()=>{if(syncSession)syncPump(syncSession,true)}
+$('syncDisconnect').onclick=()=>syncEnd()
+$('syncRestore').onclick=()=>{
+ try{
+  const raw=localStorage[SYNC_BACKUP_KEY];if(!raw)return
+  const restored=decodeBackup(raw)
+  if(!confirm('Khôi phục dữ liệu trước lần đồng bộ gần nhất? Dữ liệu hiện tại sẽ được thay thế. Bạn có thể xuất JSON trước.'))return
+  if(syncSession)syncEnd()
+  localStorage.voLenh=JSON.stringify(restored);db=restored;cancel();theme();render();renderLibrary();loadVoices();$('defaultTime').textContent=fmt(db.t)
+  delete localStorage[SYNC_BACKUP_KEY];syncStatus('Đã khôi phục bản trước đồng bộ.')
+ }catch(err){syncStatus('Không thể khôi phục: '+err.message)}
+}
+
+theme();render();renderLibrary();renderSync()
 </script>
 </html>
