@@ -75,6 +75,7 @@ body.active #tabs{display:none}
 #videoReadout{margin:7px 0;min-height:20px;font-variant-numeric:tabular-nums}
 #playerStatus{min-height:18px;overflow-wrap:anywhere;color:#596881}
 #watchSource{font-size:13px;color:var(--a);display:inline-block;margin-top:6px}
+#retryVideo{font-size:12px;padding:6px 9px;margin:4px 0 4px 7px;color:var(--a)}
 #clipFields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .clipField input{padding:10px 8px;font-variant-numeric:tabular-nums}
 .clipField button{width:100%;font-size:12px;margin:6px 0 0;padding:8px 4px}
@@ -141,7 +142,7 @@ body.active #tabs{display:none}
 <div id="playerShell"><div id="playerPlaceholder">Chọn video để xem.</div></div>
 <small id="videoReadout">00:00</small>
 <small id="playerStatus" role="status"></small>
-<a id="watchSource" target="_blank" rel="noopener noreferrer" hidden>Mở video gốc trên YouTube ↗</a>
+<a id="watchSource" target="_blank" rel="noopener noreferrer" hidden>Mở video gốc trên YouTube ↗</a><button id="retryVideo" hidden>↻ Tải lại trình phát</button>
 <div id="clipFields">
 <div class="clipField"><label for="clipStart">Bắt đầu</label><input id="clipStart" type="text" value="00:00" placeholder="00:00" autocomplete="off"><button id="markStart">Lấy mốc hiện tại</button></div>
 <div class="clipField"><label for="clipEnd">Kết thúc</label><input id="clipEnd" type="text" placeholder="Hết video" autocomplete="off"><button id="markEnd">Lấy mốc hiện tại</button></div>
@@ -631,7 +632,7 @@ function removeSource(source){
 }
 
 // YouTube playback uses the public IFrame Player API. No media is downloaded or reuploaded.
-let clipContext=null,player=null,playerReady=false,playerTimer=0,playerGeneration=0,ytPromise=null
+let clipContext=null,player=null,playerReady=false,playerTimer=0,playerReadyTimer=0,playerGeneration=0,ytPromise=null
 function loadYouTubeApi(){
  if(window.YT?.Player)return Promise.resolve(window.YT)
  if(ytPromise)return ytPromise
@@ -662,7 +663,7 @@ function setVideoControls(){
  $('clipSave').disabled=!have&&!ctx?.viewOnly
 }
 function destroyPlayer(message='Chọn video để xem.'){
- playerGeneration++;clearInterval(playerTimer);playerTimer=0
+ playerGeneration++;clearInterval(playerTimer);clearTimeout(playerReadyTimer);playerTimer=playerReadyTimer=0;$('retryVideo').hidden=true
  const previous=player;player=null;playerReady=false
  try{previous?.destroy()}catch{}
  $('playerShell').replaceChildren(element('div','',message));$('playerShell').firstChild.id='playerPlaceholder'
@@ -719,6 +720,7 @@ function applyVideoRate(ctx){
 function startSegment(ctx,clip,auto=true){
  if(ctx!==clipContext||!playerReady||!clip)return
  ctx.run={...clip,finished:false,lastRestart:performance.now()}
+ ctx.playRequestedAt=auto?performance.now():0;ctx.lastVideoTime=clip.start;ctx.stallNotice=false;$('retryVideo').hidden=true
  playerStatus(auto?'Nếu video chưa chạy, chạm nút ▶ của YouTube.':'Chạm ▶ để xem đoạn đã chọn.')
  try{
   if(auto)player.loadVideoById(apiArgs(ctx,ctx.run))
@@ -728,7 +730,7 @@ function startSegment(ctx,clip,auto=true){
 }
 function playWhole(ctx){
  if(ctx!==clipContext||!playerReady)return
- ctx.run=null;playerStatus('Đang xem toàn video. Di chuyển thanh thời gian và lấy mốc cần đánh dấu.')
+ ctx.run=null;ctx.playRequestedAt=performance.now();ctx.lastVideoTime=0;ctx.stallNotice=false;$('retryVideo').hidden=true;playerStatus('Đang xem toàn video. Di chuyển thanh thời gian và lấy mốc cần đánh dấu.')
  try{player.loadVideoById({videoId:ctx.source.youtubeId,startSeconds:0});applyVideoRate(ctx)}catch{playerStatus('Không phát được video.')}
 }
 function finishSegment(ctx,nativeEnd=false){
@@ -753,7 +755,17 @@ function monitorPlayer(ctx){
  const current=playerTime(),duration=playerDuration()
  $('videoReadout').textContent=videoTime(current)+(duration?' / '+videoTime(duration):'')
  try{
-  const state=player.getPlayerState(),run=ctx.run
+  const state=player.getPlayerState(),run=ctx.run,now=performance.now()
+  // Distinguish a ready iframe from an actual video that has started advancing.
+  if(Math.abs(current-(ctx.lastVideoTime??current))>0.05){
+   ctx.lastVideoTime=current;ctx.playRequestedAt=state===1||state===3?now:0
+   if(ctx.stallNotice){ctx.stallNotice=false;$('retryVideo').hidden=true;playerStatus('')}
+  }else if(state===2||state===0||state===5)ctx.playRequestedAt=0
+  else if((state===1||state===3)&&!ctx.playRequestedAt)ctx.playRequestedAt=now
+  if(ctx.playRequestedAt&&now-ctx.playRequestedAt>14000&&!ctx.stallNotice){
+   ctx.stallNotice=true;$('retryVideo').hidden=false
+   playerStatus('Video chưa chạy hoặc đang tải quá lâu. Chạm ▶ trong khung video, thử tải lại hoặc mở video gốc.')
+  }
   if(run&&!run.finished&&duration&&(run.start>=duration||(run.end!==null&&run.end>Math.ceil(duration)))){
    ctx.run=null;player.pauseVideo();$('clipError').textContent='Mốc vượt quá độ dài video ('+videoTime(duration)+').';playerStatus('Chỉnh mốc rồi bấm Phát đoạn.');return
   }
@@ -767,6 +779,7 @@ function handlePlayerState(ctx,event){
   // A user who presses the native Play button after a completed segment sees it again.
   if(ctx.run?.finished){startSegment(ctx,ctx.run,true);return}
   applyVideoRate(ctx)
+  ctx.playRequestedAt=performance.now();ctx.lastVideoTime=playerTime()
   if($('playerStatus').textContent.startsWith('Nếu video chưa chạy')||$('playerStatus').textContent.startsWith('Chạm ▶'))playerStatus('')
  }else if(event.data===0&&ctx.run)finishSegment(ctx,true)
  monitorPlayer(ctx)
@@ -781,6 +794,11 @@ async function mountPlayer(ctx,auto){
  destroyPlayer('Đang tải YouTube…')
  const generation=playerGeneration
  playerStatus('Đang kết nối YouTube…')
+ playerReadyTimer=setTimeout(()=>{
+  if(ctx===clipContext&&generation===playerGeneration&&!playerReady){
+   $('retryVideo').hidden=false;playerStatus('YouTube chưa phản hồi. Thử tải lại trình phát hoặc mở video gốc.')
+  }
+ },22000)
  try{
   const YT=await loadYouTubeApi()
   if(ctx!==clipContext||generation!==playerGeneration||!$('clipDialog').open)return
@@ -792,7 +810,7 @@ async function mountPlayer(ctx,auto){
    events:{
     onReady:e=>{
      if(ctx!==clipContext||generation!==playerGeneration){try{e.target.destroy()}catch{};return}
-     player=e.target;playerReady=true;setVideoControls()
+     clearTimeout(playerReadyTimer);playerReadyTimer=0;player=e.target;playerReady=true;$('retryVideo').hidden=true;setVideoControls()
      try{player.getIframe().title='Video kỹ thuật '+ctx.source.name}catch{}
      const config=readClipForAction()
      if(config)startSegment(ctx,config,auto);else playerStatus('Chỉnh lại mốc rồi bấm Phát đoạn.')
@@ -802,14 +820,14 @@ async function mountPlayer(ctx,auto){
     onStateChange:e=>{if(generation===playerGeneration)handlePlayerState(ctx,e)},
     onError:e=>{
      if(ctx!==clipContext||generation!==playerGeneration)return
-     clearInterval(playerTimer);playerTimer=0;playerReady=false;ctx.run=null;setVideoControls();playerStatus(playerErrorMessage(e.data))
+     clearInterval(playerTimer);clearTimeout(playerReadyTimer);playerTimer=playerReadyTimer=0;playerReady=false;ctx.run=null;setVideoControls();$('retryVideo').hidden=false;playerStatus(playerErrorMessage(e.data))
     },
-    onAutoplayBlocked:()=>{if(ctx===clipContext&&generation===playerGeneration)playerStatus('Chạm nút ▶ của YouTube để bắt đầu phát.')}
+    onAutoplayBlocked:()=>{if(ctx===clipContext&&generation===playerGeneration){$('retryVideo').hidden=false;playerStatus('Chạm nút ▶ của YouTube để bắt đầu phát.')}}
    }
   })
  }catch(err){
   if(ctx!==clipContext||generation!==playerGeneration)return
-  destroyPlayer('Không tải được video.');playerStatus(err.message||'Không tải được YouTube.')
+  destroyPlayer('Không tải được video.');$('retryVideo').hidden=false;playerStatus(err.message||'Không tải được YouTube.')
  }
 }
 function selectClipSource(id,clip=null,auto=false){
@@ -848,6 +866,7 @@ function cleanClip(){
 }
 function closeClip(){cleanClip();if($('clipDialog').open)$('clipDialog').close()}
 $('clipClose').onclick=()=>closeClip()
+$('retryVideo').onclick=()=>{if(clipContext?.source){clipContext.run=null;mountPlayer(clipContext,false)}}
 $('clipDialog').onclose=()=>{if(!$('clipDialog').open)cleanClip()}
 $('clipSource').onchange=e=>{
  const ctx=clipContext;if(!ctx||ctx.viewOnly)return
