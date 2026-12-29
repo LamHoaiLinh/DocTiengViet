@@ -202,6 +202,8 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 #taskWheel [aria-selected=true]{font-weight:700;color:var(--a)}
 #taskChoice{overflow-wrap:anywhere;margin:10px 0;text-align:center}
 
+#deleteTask{width:100%;margin-top:16px;color:#ad2323;background:#fff6f6;border-color:#efcaca}
+#clipFields input{scroll-margin-block:64px 24px}
 </style>
 <header><div class="flex"><svg viewBox="0 0 30 30"><path d="M3 12v6m6-11v16M15 2v26m6-20v14m6-10v6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div><b>Võ lệnh</b><small>Ôn thi Vovinam</small></div></div><button id="settings">⚙ Cài đặt</button></header>
 <div id="warning" role="alert"></div>
@@ -227,7 +229,7 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 <small id="editHint" hidden>Kéo ☰ để chèn dòng vào vị trí mới. Bấm × để xóa dòng.</small>
 <button id="paintNotice" class="primary" hidden></button>
 <div id="rows"></div><button id="add">＋ Thêm dòng</button></section>
-<small>Võ Lệnh 1.13 · Lưu tự động trên trình duyệt này. Khi tập, hãy mở âm lượng và giữ trang ở phía trước.</small>
+<small>Võ Lệnh 1.14 · Lưu tự động trên trình duyệt này. Khi tập, hãy mở âm lượng và giữ trang ở phía trước.</small>
 </fieldset>
 </main>
 <section id="libraryPane" role="tabpanel" aria-labelledby="tabLibrary" hidden>
@@ -266,7 +268,7 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 <div id="clipError" role="alert"></div>
 <div id="clipSaveActions"><button id="clipRemove" hidden>Bỏ liên kết</button><button id="clipSave" class="primary">Lưu liên kết</button></div>
 </dialog>
-<dialog id="naming"><form id="form"><h2 id="titleName"></h2><input type="text" id="nameInput" required maxlength="80" placeholder="Ví dụ – Phản đòn tay"><div class="flex"><button type="button" onclick="this.closest('dialog').close()">Hủy</button><button class="primary">Lưu</button></div></form></dialog>
+<dialog id="naming"><form id="form"><h2 id="titleName"></h2><input type="text" id="nameInput" required maxlength="80" placeholder="Ví dụ – Phản đòn tay"><div class="flex"><button type="button" onclick="this.closest('dialog').close()">Hủy</button><button class="primary">Lưu</button></div><button type="button" id="deleteTask" hidden>Xóa tác vụ</button></form></dialog>
 <dialog id="prefs"><h2>Cài đặt</h2><p>Thời gian mặc định cho dòng mới</p><button id="defaultTime"></button><p>Tông màu</p><div id="colors"></div><p>Giọng đọc tiếng Việt</p><select id="voice"></select><div id="syncSection"><h2>Đồng bộ thiết bị</h2><button id="openSync">⇄ Đồng bộ bằng mã</button><small id="syncPrefsStatus">Chưa kết nối thiết bị khác.</small><button id="syncRestore" hidden>Khôi phục bản trước đồng bộ</button></div><div id="backup"><h2>Sao lưu dữ liệu</h2><div class="flex" style="margin-top:10px"><button id="exportJson">Xuất JSON</button><button id="importJson">Nhập JSON</button></div><input type="file" id="importFile" accept=".json,application/json" hidden><small id="backupStatus" role="status">Sao lưu tác vụ, thời gian, thư viện video và cài đặt.</small></div><div class="flex"><button id="test">Nghe thử</button><button class="primary" id="done">Xong</button></div></dialog>
 <dialog id="syncDialog">
 <div class="flex between"><h2>Đồng bộ hai thiết bị</h2><button id="syncClose" aria-label="Đóng đồng bộ">✕</button></div>
@@ -658,10 +660,23 @@ function copyName(source){
 function cloneTask(source,name){
  return {name,rows:source.rows.map(r=>({text:r.text,t:r.t,...(r.note?{note:r.note}:{}),...(r.noRead?{noRead:true}:{}),...(r.video?{video:{...r.video}}:{})}))}
 }
+function deleteTask(source){
+ const index=db.tasks.indexOf(source)
+ if(index<0||active)return
+ const last=db.tasks.length===1
+ const message='Xóa tác vụ “'+source.name+'” và '+source.rows.length+' dòng, gồm ghi chú và các mốc video? Video gốc vẫn được giữ.'+(last?' Ứng dụng sẽ tạo một danh sách trống.':'')
+ if(!confirm(message))return
+ db.tasks.splice(index,1)
+ if(last)db.tasks.push({name:'Tác vụ mới',rows:[blank()]})
+ db.index=Math.min(index,db.tasks.length-1)
+ $('naming').close();save();render();renderLibrary()
+}
 function naming(action){
  const source=task(),create=action==='create',duplicate=action==='duplicate'
  $('titleName').textContent=create?'Thêm tác vụ':duplicate?'Nhân bản tác vụ':'Đổi tên tác vụ'
  $('nameInput').value=create?'':duplicate?copyName(source):source.name
+ $('deleteTask').hidden=action!=='rename'
+ $('deleteTask').onclick=()=>{if(action==='rename')deleteTask(source)}
  $('naming').showModal()
  $('form').onsubmit=e=>{
   e.preventDefault();const name=$('nameInput').value.trim();if(!name)return
@@ -1211,10 +1226,32 @@ function populateSources(selected=''){
  $('clipSource').value=selected
 }
 let clipScroll=null
+let clipFieldFrame=0
+function keepClipFieldVisible(){
+ const field=document.activeElement,d=$('clipDialog')
+ if(!d.open||!field?.matches('#clipStart,#clipEnd,#clipNote'))return
+ cancelAnimationFrame(clipFieldFrame)
+ clipFieldFrame=requestAnimationFrame(()=>{
+  if(!d.open||document.activeElement!==field)return
+  const v=window.visualViewport,box=d.getBoundingClientRect(),area=field.getBoundingClientRect()
+  const top=Math.max(box.top,(v?.offsetTop||0))+$('clipHead').offsetHeight+18
+  const bottom=Math.min(box.bottom,(v?.offsetTop||0)+(v?.height||innerHeight))-14
+  if(bottom<=top)return
+  if(area.top<top+24||area.bottom>bottom-12){
+   const target=top+Math.max(0,(bottom-top-area.height)/2)
+   const delta=area.top-target
+   if(Math.abs(delta)>1)d.scrollTop+=delta
+  }
+ })
+}
+for(const id of ['clipStart','clipEnd','clipNote']){
+ for(const event of ['focus','input'])$(id).addEventListener(event,keepClipFieldVisible)
+}
 function fitClipWindow(){
  const d=$('clipDialog'),v=window.visualViewport
  d.style.setProperty('--clipY',(v?.offsetTop||0)+'px')
  d.style.setProperty('--clipH',(v?.height||innerHeight)+'px')
+ keepClipFieldVisible()
 }
 function showClipWindow(){
  const d=$('clipDialog'),root=document.documentElement
@@ -1230,9 +1267,10 @@ function showClipWindow(){
  $('clipClose').focus({preventScroll:true})
  d.scrollTop=0
  const session=clipScroll
- requestAnimationFrame(()=>{if(session===clipScroll&&d.open){fitClipWindow();d.scrollTop=0}})
+ requestAnimationFrame(()=>{if(session===clipScroll&&d.open){fitClipWindow();if(document.activeElement===$('clipClose'))d.scrollTop=0}})
 }
 function restoreClipWindow(){
+ cancelAnimationFrame(clipFieldFrame)
  if(!clipScroll)return
  const {x,y}=clipScroll,root=document.documentElement
  clipScroll=null
