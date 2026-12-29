@@ -194,11 +194,14 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 #tasks span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tasks:after{content:'▾';color:var(--a)}
 #taskActions #duplicateTask{white-space:normal;line-height:1.2}
-#taskWheel{margin:12px 0;background:linear-gradient(transparent 40%,var(--bg) 40% 60%,transparent);text-align:center}
+#taskWheelFrame{position:relative;margin:12px 0;isolation:isolate}
+#taskWheelFrame::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%);background:var(--bg);border:1px solid color-mix(in srgb,var(--a) 24%,transparent);border-radius:10px;box-sizing:border-box;pointer-events:none;z-index:0}
+#taskWheel{position:relative;z-index:1;margin:0;height:220px;padding:88px 0;background:transparent;text-align:center}
+#taskWheel [role=option]{height:44px;scroll-snap-align:center;scroll-snap-stop:normal}
 #taskWheel div{display:flex;align-items:center;justify-content:center;line-height:18px;font-size:15px;padding:0 5px;overflow-wrap:anywhere;overflow:hidden}
 #taskWheel [aria-selected=true]{font-weight:700;color:var(--a)}
 #taskChoice{overflow-wrap:anywhere;margin:10px 0;text-align:center}
-#soundOn{padding:7px 12px;margin-top:6px;font-size:14px}
+
 </style>
 <header><div class="flex"><svg viewBox="0 0 30 30"><path d="M3 12v6m6-11v16M15 2v26m6-20v14m6-10v6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div><b>Võ lệnh</b><small>Ôn thi Vovinam</small></div></div><button id="settings">⚙ Cài đặt</button></header>
 <div id="warning" role="alert"></div>
@@ -249,7 +252,7 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 <div id="clipHead"><h2 id="clipTitle">Video kỹ thuật</h2><button id="clipClose" aria-label="Đóng video">✕</button></div>
 <small id="clipContext"></small><button id="sourceEdit" hidden>Đổi tên / đường dẫn</button>
 <div id="clipSourceGroup"><select id="clipSource" aria-label="Chọn video từ thư viện"></select><button id="clipAddSource">＋ Thêm video</button></div>
-<div id="playerShell"><div id="playerPlaceholder">Chọn video để xem.</div></div><button id="soundOn" hidden>Bật tiếng</button>
+<div id="playerShell"><div id="playerPlaceholder">Chọn video để xem.</div></div>
 <label id="notesBox">Ghi chú · tự lưu theo dòng<textarea id="clipNote" placeholder="Ghi chú khi xem kỹ thuật…" rows="3"></textarea></label><small id="videoReadout">00:00</small>
 <small id="playerStatus" role="status"></small>
 <a id="watchSource" target="_blank" rel="noopener noreferrer" hidden>Mở video gốc trên YouTube ↗</a><button id="retryVideo" hidden>↻ Tải lại trình phát</button>
@@ -284,7 +287,7 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 <div class="syncBottom"><button id="syncDisconnect" hidden>Ngắt kết nối</button><button id="syncDone" class="primary">Xong</button></div>
 </dialog>
 <dialog id="taskPicker" aria-labelledby="taskHeading"><h2 id="taskHeading">Chọn tác vụ</h2>
-<div id="taskWheel" class="wheel" role="listbox" aria-label="Danh sách tác vụ" tabindex="0"></div>
+<div id="taskWheelFrame"><div id="taskWheel" class="wheel" role="listbox" aria-label="Danh sách tác vụ" tabindex="0"></div></div>
 <small id="taskChoice"></small><div class="flex"><button id="taskCancel">Hủy</button><button class="primary" id="taskApply">Xác nhận</button></div></dialog>
 <dialog id="time"><h2 id="timeTitle">Thời gian thực hiện</h2><small id="timeScope" hidden></small><div style="display:flex;text-align:center;margin-top:16px"><span style="flex:1">Phút</span><span style="flex:1">Giây</span></div>
 <div id="drums" class="flex"><div class="wheel"></div>•<div class="wheel"></div></div>
@@ -589,7 +592,7 @@ function appendRow(r,i){
  linkButton.textContent=source?'▶ Video':'＋ Video'
  linkButton.setAttribute('aria-label',(source?'Xem video':'Gắn video')+' cho dòng '+(i+1))
  if(source){label.textContent=source.name+' · '+segmentLabel(r.video);label.title=label.textContent}
- linkButton.onclick=()=>openRowClip(r,i,!!source)
+ linkButton.onclick=()=>openRowClip(r,i,false)
  $('rows').append(div);fit(input)
  return input
 }
@@ -614,8 +617,8 @@ function highlightTask(){
  taskWheel.setAttribute('aria-activedescendant','taskOption'+i)
  $('taskChoice').textContent=db.tasks[i].name+' · '+db.tasks[i].rows.length+' dòng'
 }
-function spinTask(i){taskWheel.scrollTop=i*44;highlightTask()}
-taskWheel.onscroll=highlightTask
+function spinTask(i){taskWheel.scrollTop=Math.max(0,Math.min(db.tasks.length-1,i))*44;highlightTask()}
+taskWheel.onscroll=()=>{if($('taskPicker').open)highlightTask()}
 taskWheel.onkeydown=e=>{
  if(e.key==='Enter'){$('taskApply').click();return}
  const step={ArrowDown:1,ArrowUp:-1}[e.key]
@@ -946,7 +949,7 @@ function renderLibrary(){
    if(!confirm('Gỡ video và mốc thời gian của “'+title.textContent+'” trong '+t.name+'? Khẩu lệnh, ghi chú và video gốc vẫn được giữ.'))return
    delete r.video;delete r.techOrder;save();renderLibrary();render()
   })
-  else buttons.append(actionButton('▶ Xem / sửa',()=>openRowClip(r,index,true,false,t.name),'primary'))
+  else buttons.append(actionButton('▶ Xem / sửa',()=>openRowClip(r,index,false,false,t.name),'primary'))
  })
 }
 $('librarySearch').oninput=()=>renderLibrary()
@@ -1016,13 +1019,7 @@ function setVideoControls(){
  $('clipRate').disabled=!have;$('clipLoop').disabled=!have
  $('clipSave').disabled=!have&&!ctx?.viewOnly
 }
-$('soundOn').onclick=()=>{
- if(!playerReady)return
- player.unMute();if(!player.getVolume())player.setVolume(80)
- $('soundOn').hidden=true
-}
 function destroyPlayer(message='Chọn video để xem.'){
- $('soundOn').hidden=true
  playerGeneration++;clearInterval(playerTimer);clearTimeout(playerReadyTimer);playerTimer=playerReadyTimer=0;$('retryVideo').hidden=true
  const previous=player;player=null;playerReady=false
  try{previous?.destroy()}catch{}
@@ -1083,12 +1080,7 @@ function startSegment(ctx,clip,auto=true){
  ctx.playRequestedAt=auto?performance.now():0;ctx.lastVideoTime=clip.start;ctx.stallNotice=false;$('retryVideo').hidden=true
  playerStatus(auto?'Nếu video chưa chạy, chạm nút ▶ của YouTube.':'Chạm ▶ để xem đoạn đã chọn.')
  try{
-  if(auto){
-   ctx.mutedAttempt=ctx.firstPlay&&ctx.kind==='row'&&navigator.maxTouchPoints>0
-   ctx.firstPlay=false
-   if(ctx.mutedAttempt){player.mute();$('soundOn').hidden=false}
-   player.loadVideoById(apiArgs(ctx,ctx.run))
-  }
+  if(auto)player.loadVideoById(apiArgs(ctx,ctx.run))
   else player.cueVideoById(apiArgs(ctx,ctx.run))
   applyVideoRate(ctx)
  }catch{playerStatus('Không điều khiển được trình phát. Hãy thử lại hoặc mở video gốc.')}
@@ -1121,7 +1113,6 @@ function monitorPlayer(ctx){
  $('videoReadout').textContent=videoTime(current)+(duration?' / '+videoTime(duration):'')
  try{
   const state=player.getPlayerState(),run=ctx.run,now=performance.now()
-  if(state===1)$('soundOn').hidden=!player.isMuted()
   // Distinguish a ready iframe from an actual video that has started advancing.
   if(Math.abs(current-(ctx.lastVideoTime??current))>0.05){
    ctx.lastVideoTime=current;ctx.playRequestedAt=state===1||state===3?now:0
@@ -1157,7 +1148,7 @@ function playerErrorMessage(code){
  return 'YouTube không phát được video này (mã '+code+'). Hãy mở video gốc hoặc kiểm tra link.'
 }
 async function mountPlayer(ctx,auto){
- destroyPlayer('Đang tải YouTube…');ctx.firstPlay=true
+ destroyPlayer('Đang tải YouTube…')
  const generation=playerGeneration
  playerStatus('Đang kết nối YouTube…')
  playerReadyTimer=setTimeout(()=>{
@@ -1177,7 +1168,7 @@ async function mountPlayer(ctx,auto){
     onReady:e=>{
      if(ctx!==clipContext||generation!==playerGeneration){try{e.target.destroy()}catch{};return}
      clearTimeout(playerReadyTimer);playerReadyTimer=0;player=e.target;playerReady=true;$('retryVideo').hidden=true;setVideoControls()
-     try{player.getIframe().title='Video kỹ thuật '+ctx.source.name}catch{}
+     try{player.getIframe().title='Video kỹ thuật '+ctx.source.name;player.unMute();if(player.getVolume()===0)player.setVolume(80)}catch{}
      const config=readClipForAction()
      if(config)startSegment(ctx,config,auto);else playerStatus('Chỉnh lại mốc rồi bấm Phát đoạn.')
      monitorPlayer(ctx)
@@ -1190,10 +1181,6 @@ async function mountPlayer(ctx,auto){
     },
     onAutoplayBlocked:()=>{
      if(ctx!==clipContext||generation!==playerGeneration||!playerReady)return
-     if(ctx.run&&!ctx.mutedAttempt){
-      ctx.mutedAttempt=true;player.mute();$('soundOn').hidden=false
-      player.loadVideoById(apiArgs(ctx,ctx.run));return
-     }
      playerStatus('Trình duyệt đã chặn tự phát. Chạm ▶ để xem đoạn đã lưu.')
     }
    }
@@ -1268,7 +1255,7 @@ function openClip(ctx,source,clip,auto){
  showClipWindow()
  selectClipSource(source?.id||'',clip,auto)
 }
-function openLibraryClip(source){openClip({kind:'library'},source,source.clip||BASE_CLIP,true)}
+function openLibraryClip(source){openClip({kind:'library'},source,source.clip||BASE_CLIP,false)}
 function openRowClip(r,index,auto=false,viewOnly=false,taskName=''){
  const source=sourceById(r.video?.sourceId)
  openClip({kind:'row',row:r,index,viewOnly,taskName},source,r.video&&source?r.video:null,auto)
@@ -1279,7 +1266,7 @@ function cleanClip(){
 }
 function closeClip(){if($('clipDialog').open)$('clipDialog').close();cleanClip()}
 $('clipClose').onclick=()=>closeClip()
-$('retryVideo').onclick=()=>{if(clipContext?.source){clipContext.run=null;mountPlayer(clipContext,!!clipContext.row)}}
+$('retryVideo').onclick=()=>{if(clipContext?.source){clipContext.run=null;mountPlayer(clipContext,false)}}
 $('clipDialog').onclose=()=>{if(!$('clipDialog').open)cleanClip()}
 $('clipSource').onchange=e=>{
  const ctx=clipContext;if(!ctx||ctx.viewOnly)return
@@ -1328,7 +1315,7 @@ $('clipRemove').onclick=()=>{
 }
 $('stageVideo').onclick=()=>{
  if(!active||!sourceById(row?.video?.sourceId))return
- pauseTraining();openRowClip(row,task().rows.indexOf(row),true,true)
+ pauseTraining();openRowClip(row,task().rows.indexOf(row),false,true)
 }
 
 /* Device sync: one-time pairing, authenticated by user confirmation, then a
