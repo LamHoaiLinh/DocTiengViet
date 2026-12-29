@@ -182,6 +182,11 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #rows .row .timeButton{min-height:34px}
 #rows .row .paste{min-height:34px}
 #rows .row .handle{padding:5px}
+html.clipOpen{overflow:hidden}
+html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
+#clipDialog[open]{position:fixed;inset:auto 0 auto 0;top:calc(var(--clipY,0px) + max(8px,env(safe-area-inset-top)));margin:0 auto;max-height:calc(var(--clipH,100vh) - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none}
+#clipHead{position:sticky;top:0;background:white;z-index:2}
+#clipContext{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 </style>
 <header><div class="flex"><svg viewBox="0 0 30 30"><path d="M3 12v6m6-11v16M15 2v26m6-20v14m6-10v6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div><b>Võ lệnh</b><small>Ôn thi Vovinam</small></div></div><button id="settings">⚙ Cài đặt</button></header>
 <div id="warning" role="alert"></div>
@@ -1148,6 +1153,39 @@ function populateSources(selected=''){
  $('clipSource').replaceChildren(new Option('Chọn video từ thư viện…',''),...db.videos.map(v=>new Option(v.name,v.id)))
  $('clipSource').value=selected
 }
+let clipScroll=null
+function fitClipWindow(){
+ const d=$('clipDialog'),v=window.visualViewport
+ d.style.setProperty('--clipY',(v?.offsetTop||0)+'px')
+ d.style.setProperty('--clipH',(v?.height||innerHeight)+'px')
+}
+function showClipWindow(){
+ const d=$('clipDialog'),root=document.documentElement
+ clipScroll={x:window.scrollX,y:window.scrollY}
+ document.activeElement?.blur()
+ root.style.setProperty('--clipShift',-clipScroll.y+'px')
+ root.classList.add('clipOpen')
+ fitClipWindow()
+ window.visualViewport?.addEventListener('resize',fitClipWindow)
+ window.visualViewport?.addEventListener('scroll',fitClipWindow)
+ window.addEventListener('resize',fitClipWindow)
+ d.showModal()
+ $('clipClose').focus({preventScroll:true})
+ d.scrollTop=0
+ const session=clipScroll
+ requestAnimationFrame(()=>{if(session===clipScroll&&d.open){fitClipWindow();d.scrollTop=0}})
+}
+function restoreClipWindow(){
+ if(!clipScroll)return
+ const {x,y}=clipScroll,root=document.documentElement
+ clipScroll=null
+ window.visualViewport?.removeEventListener('resize',fitClipWindow)
+ window.visualViewport?.removeEventListener('scroll',fitClipWindow)
+ window.removeEventListener('resize',fitClipWindow)
+ root.classList.remove('clipOpen')
+ root.style.removeProperty('--clipShift')
+ window.scrollTo(x,y)
+}
 function openClip(ctx,source,clip,auto){
  if($('clipDialog').open)closeClip()
  clipContext={...ctx,source:null,run:null}
@@ -1164,7 +1202,7 @@ function openClip(ctx,source,clip,auto){
  $('clipSave').textContent=ctx.viewOnly?'Xong':ctx.kind==='library'?'Lưu mốc mặc định':'Lưu liên kết'
  $('clipError').textContent=''
  populateSources(source?.id||'')
- $('clipDialog').showModal()
+ showClipWindow()
  selectClipSource(source?.id||'',clip,auto)
 }
 function openLibraryClip(source){openClip({kind:'library'},source,source.clip||BASE_CLIP,true)}
@@ -1173,9 +1211,10 @@ function openRowClip(r,index,auto=false,viewOnly=false,taskName=''){
  openClip({kind:'row',row:r,index,viewOnly,taskName},source,r.video&&source?r.video:null,auto)
 }
 function cleanClip(){
+ restoreClipWindow()
  clipContext=null;destroyPlayer();playerStatus('');$('watchSource').hidden=true
 }
-function closeClip(){cleanClip();if($('clipDialog').open)$('clipDialog').close()}
+function closeClip(){if($('clipDialog').open)$('clipDialog').close();cleanClip()}
 $('clipClose').onclick=()=>closeClip()
 $('retryVideo').onclick=()=>{if(clipContext?.source){clipContext.run=null;mountPlayer(clipContext,false)}}
 $('clipDialog').onclose=()=>{if(!$('clipDialog').open)cleanClip()}
