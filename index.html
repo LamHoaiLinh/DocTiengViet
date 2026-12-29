@@ -193,7 +193,6 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 #tasks{display:flex;align-items:center;width:100%;text-align:left;gap:8px;margin:12px 0}
 #tasks span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tasks:after{content:'▾';color:var(--a)}
-#taskActions #duplicateTask{white-space:normal;line-height:1.2}
 #taskWheelFrame{position:relative;margin:12px 0;isolation:isolate}
 #taskWheelFrame::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%);background:var(--bg);border:1px solid color-mix(in srgb,var(--a) 24%,transparent);border-radius:10px;box-sizing:border-box;pointer-events:none;z-index:0}
 #taskWheel{position:relative;z-index:1;margin:0;height:220px;padding:88px 0;background:transparent;text-align:center}
@@ -202,7 +201,19 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 #taskWheel [aria-selected=true]{font-weight:700;color:var(--a)}
 #taskChoice{overflow-wrap:anywhere;margin:10px 0;text-align:center}
 
-#deleteTask{width:100%;margin-top:16px;color:#ad2323;background:#fff6f6;border-color:#efcaca}
+#taskActions{grid-template-columns:1fr 1fr 1.11fr;gap:4px}
+#taskActions button{min-width:0;padding:10px 1px;font-size:clamp(11px,3.25vw,14px);letter-spacing:-.2px}
+#taskManager{width:min(96vw,500px);padding:12px;overflow:hidden}
+#taskManager[open]{display:flex;flex-direction:column;max-height:85vh;max-height:85dvh}
+#taskManagerList{overflow-y:auto;overscroll-behavior:contain;min-height:0;margin-top:10px;overflow-anchor:none}
+.taskCard{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:6px;padding:10px 6px;border-top:1px solid #dbe2ef}
+.taskCard.selected{background:var(--bg);border-radius:10px;color:var(--a)}
+.taskCard strong{display:block;overflow-wrap:anywhere}
+.taskCard .handle{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:19px;padding:8px 4px;color:var(--a)}
+.taskTools{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.taskTools button{font-size:13px;padding:8px 7px}
+.taskTools .remove{color:#ae2323}
+#taskManager .dragGhost{max-width:90vw}
 #clipFields input{scroll-margin-block:64px 24px}
 </style>
 <header><div class="flex"><svg viewBox="0 0 30 30"><path d="M3 12v6m6-11v16M15 2v26m6-20v14m6-10v6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div><b>Võ lệnh</b><small>Ôn thi Vovinam</small></div></div><button id="settings">⚙ Cài đặt</button></header>
@@ -225,11 +236,11 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 </div><div id="rounds" hidden aria-label="Số lượt"><button value="1">1×</button><button value="2">2×</button><button value="4">4×</button></div><small id="hint"></small></section>
 <section><div class="flex between"><h2>Tác vụ</h2><button id="create" class="primary">＋ Thêm tác vụ</button></div>
 <button id="tasks" aria-haspopup="dialog"><span id="taskName"></span></button>
-<div class="flex between" id="taskSummary"><small id="count"></small><div id="taskActions"><button id="rename">Đổi tên</button><button id="allTime">Đổi giờ tất cả</button><button id="duplicateTask">Nhân bản DS tác vụ</button><button id="editList">Edit danh sách</button></div></div>
+<div class="flex between" id="taskSummary"><small id="count"></small><div id="taskActions"><button id="editTasks">Edit tác vụ</button><button id="allTime">Đổi giờ tất cả</button><button id="editList">Edit danh sách</button></div></div>
 <small id="editHint" hidden>Kéo ☰ để chèn dòng vào vị trí mới. Bấm × để xóa dòng.</small>
 <button id="paintNotice" class="primary" hidden></button>
 <div id="rows"></div><button id="add">＋ Thêm dòng</button></section>
-<small>Võ Lệnh 1.14 · Lưu tự động trên trình duyệt này. Khi tập, hãy mở âm lượng và giữ trang ở phía trước.</small>
+<small>Võ Lệnh 1.15 · Lưu tự động trên trình duyệt này. Khi tập, hãy mở âm lượng và giữ trang ở phía trước.</small>
 </fieldset>
 </main>
 <section id="libraryPane" role="tabpanel" aria-labelledby="tabLibrary" hidden>
@@ -268,7 +279,8 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 <div id="clipError" role="alert"></div>
 <div id="clipSaveActions"><button id="clipRemove" hidden>Bỏ liên kết</button><button id="clipSave" class="primary">Lưu liên kết</button></div>
 </dialog>
-<dialog id="naming"><form id="form"><h2 id="titleName"></h2><input type="text" id="nameInput" required maxlength="80" placeholder="Ví dụ – Phản đòn tay"><div class="flex"><button type="button" onclick="this.closest('dialog').close()">Hủy</button><button class="primary">Lưu</button></div><button type="button" id="deleteTask" hidden>Xóa tác vụ</button></form></dialog>
+<dialog id="taskManager" aria-labelledby="managerTitle"><div class="flex between"><h2 id="managerTitle">Edit tác vụ</h2><button id="managerDone" class="primary">Xong</button></div><div id="taskManagerList"></div></dialog>
+<dialog id="naming"><form id="form"><h2 id="titleName"></h2><input type="text" id="nameInput" required maxlength="80" placeholder="Ví dụ – Phản đòn tay"><div class="flex"><button type="button" onclick="this.closest('dialog').close()">Hủy</button><button class="primary">Lưu</button></div></form></dialog>
 <dialog id="prefs"><h2>Cài đặt</h2><p>Thời gian mặc định cho dòng mới</p><button id="defaultTime"></button><p>Tông màu</p><div id="colors"></div><p>Giọng đọc tiếng Việt</p><select id="voice"></select><div id="syncSection"><h2>Đồng bộ thiết bị</h2><button id="openSync">⇄ Đồng bộ bằng mã</button><small id="syncPrefsStatus">Chưa kết nối thiết bị khác.</small><button id="syncRestore" hidden>Khôi phục bản trước đồng bộ</button></div><div id="backup"><h2>Sao lưu dữ liệu</h2><div class="flex" style="margin-top:10px"><button id="exportJson">Xuất JSON</button><button id="importJson">Nhập JSON</button></div><input type="file" id="importFile" accept=".json,application/json" hidden><small id="backupStatus" role="status">Sao lưu tác vụ, thời gian, thư viện video và cài đặt.</small></div><div class="flex"><button id="test">Nghe thử</button><button class="primary" id="done">Xong</button></div></dialog>
 <dialog id="syncDialog">
 <div class="flex between"><h2>Đồng bộ hai thiết bị</h2><button id="syncClose" aria-label="Đóng đồng bộ">✕</button></div>
@@ -450,13 +462,20 @@ function positionDrag(){
  d.boundary=index+(index>d.from?1:0)
  const rect=tiles[index].getBoundingClientRect()
  Object.assign(d.line.style,{top:rect.top+'px',height:rect.height+'px',width:'3px',left:(index>d.from?rect.right-2:rect.left)+'px'})
+ if(d.grid===$('taskManagerList')){
+  Object.assign(d.line.style,{left:rect.left+'px',width:rect.width+'px',height:'3px',top:(index>d.from?rect.bottom:rect.top)+'px'})
+  d.ghost.style.top=(d.y-18)+'px';d.ghost.style.left=rect.left+'px';return
+ }
  d.ghost.style.top=(d.y-18)+'px'
  d.ghost.style.left=(d.x-d.ghost.offsetWidth/2)+'px'
 }
 function dragFrame(){
  if(!drag)return
  const y=drag.y,h=window.innerHeight
- if(y<85||y>h-85)window.scrollBy(0,y<85?-9:9)
+ if(drag.grid===$('taskManagerList')){
+  const r=drag.grid.getBoundingClientRect()
+  if(y<r.top+32||y>r.bottom-32)drag.grid.scrollTop+=y<r.top+32?-7:7
+ }else if(y<85||y>h-85)window.scrollBy(0,y<85?-9:9)
  positionDrag();drag.frame=requestAnimationFrame(dragFrame)
 }
 function setupHandle(div,i,r){
@@ -474,7 +493,8 @@ function gridHandle(handle,div,grid,i,title,reorder){
   e.preventDefault();handle.setPointerCapture(e.pointerId)
   const line=element('div','dropLine'),ghost=element('div','dragGhost',title)
   ghost.style.width=div.offsetWidth+'px'
-  document.body.append(line,ghost)
+  const layer=grid.closest('dialog')||document.body
+  layer.append(line,ghost)
   div.classList.add('dragging')
   drag={div,grid,reorder,from:i,boundary:i,line,ghost,x:e.clientX,y:e.clientY,id:e.pointerId}
   dragFrame()
@@ -495,7 +515,7 @@ function setListEdit(value){
  $('editList').textContent=value?'Xong':'Edit danh sách'
  $('editList').classList.toggle('primary',value)
  $('editHint').hidden=!value
- for(const id of ['add','create','tasks','rename','duplicateTask','allTime'])$(id).disabled=value
+ for(const id of ['add','create','tasks','editTasks','allTime'])$(id).disabled=value
  render()
 }
 $('editList').onclick=()=>setListEdit(!editingList)
@@ -660,36 +680,67 @@ function copyName(source){
 function cloneTask(source,name){
  return {name,rows:source.rows.map(r=>({text:r.text,t:r.t,...(r.note?{note:r.note}:{}),...(r.noRead?{noRead:true}:{}),...(r.video?{video:{...r.video}}:{})}))}
 }
+function refreshTasks(){
+ save();render();renderLibrary()
+ if($('taskManager').open)renderManager()
+}
+function reorderTask(from,to){
+ const current=task()
+ moveRow(db.tasks,from,to)
+ db.index=db.tasks.indexOf(current)
+ refreshTasks()
+}
+function renderManager(){
+ const list=$('taskManagerList'),offset=list.scrollTop
+ list.replaceChildren()
+ db.tasks.forEach((t,i)=>{
+  const card=element('div','taskCard'+(t===task()?' selected':''))
+  const handle=element('button','handle','☰')
+  handle.setAttribute('aria-label','Kéo để đổi vị trí '+t.name)
+  const body=element('div'),actions=element('div','taskTools')
+  actions.append(actionButton('Đổi tên',()=>naming('rename',t)),actionButton('Nhân bản',()=>naming('duplicate',t)),actionButton('Xóa',()=>deleteTask(t),'remove'))
+  body.append(element('strong','',t.name),element('small','',(t===task()?'Đang chọn · ':'')+t.rows.length+' dòng'),actions)
+  card.append(handle,body);list.append(card)
+  gridHandle(handle,card,list,i,t.name,reorderTask)
+ })
+ list.scrollTop=offset
+}
+$('editTasks').onclick=()=>{
+ renderManager();$('taskManager').showModal()
+ $('taskManagerList').children[db.index].scrollIntoView({block:'nearest'})
+}
+$('managerDone').onclick=()=>$('taskManager').close()
+$('taskManager').onclose=()=>endDrag(false)
 function deleteTask(source){
  const index=db.tasks.indexOf(source)
  if(index<0||active)return
  const last=db.tasks.length===1
  const message='Xóa tác vụ “'+source.name+'” và '+source.rows.length+' dòng, gồm ghi chú và các mốc video? Video gốc vẫn được giữ.'+(last?' Ứng dụng sẽ tạo một danh sách trống.':'')
  if(!confirm(message))return
+ const current=task()
  db.tasks.splice(index,1)
  if(last)db.tasks.push({name:'Tác vụ mới',rows:[blank()]})
- db.index=Math.min(index,db.tasks.length-1)
- $('naming').close();save();render();renderLibrary()
+ db.index=current===source?Math.min(index,db.tasks.length-1):db.tasks.indexOf(current)
+ refreshTasks()
 }
-function naming(action){
- const source=task(),create=action==='create',duplicate=action==='duplicate'
+function naming(action,source=task()){
+ const create=action==='create',duplicate=action==='duplicate'
  $('titleName').textContent=create?'Thêm tác vụ':duplicate?'Nhân bản tác vụ':'Đổi tên tác vụ'
  $('nameInput').value=create?'':duplicate?copyName(source):source.name
- $('deleteTask').hidden=action!=='rename'
- $('deleteTask').onclick=()=>{if(action==='rename')deleteTask(source)}
  $('naming').showModal()
  $('form').onsubmit=e=>{
   e.preventDefault();const name=$('nameInput').value.trim();if(!name)return
   if(create)db.index=db.tasks.push({name,rows:Array.from({length:3},blank)})-1
   else if(duplicate)db.index=db.tasks.push(cloneTask(source,name))-1
   else source.name=name
-  $('naming').close();save();render()
+  $('naming').close();refreshTasks()
+  if(duplicate)$('taskManagerList').children[db.index].scrollIntoView({block:'nearest'})
   if(create)focusRow($('rows').firstChild.children[1])
  }
 }
 $('create').onclick=()=>naming('create')
-$('rename').onclick=()=>naming('rename')
-$('duplicateTask').onclick=()=>naming('duplicate')
+
+
 const synth=window.speechSynthesis
 const voices=()=>synth?.getVoices().filter(v=>/^vi($|[-_])/i.test(v.lang))||[]
 function loadVoices(){
@@ -1459,7 +1510,7 @@ function syncPhase(s,phase,message,wait=120000){
  s.phase=phase;s.deadline=wait?Date.now()+wait:0;syncStatus(message)
 }
 function syncBlocked(){
- return active||editingList||libraryEdit||paintSource||['taskPicker','clipDialog','sourceDialog','naming','time'].some(id=>$(id).open)||
+ return active||editingList||libraryEdit||paintSource||['taskManager','taskPicker','clipDialog','sourceDialog','naming','time'].some(id=>$(id).open)||
  !!document.activeElement?.matches?.('#rows textarea')
 }
 function applySyncSnapshot(raw,initial=false){
