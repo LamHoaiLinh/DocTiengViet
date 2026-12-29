@@ -33,7 +33,7 @@ p{font-size:14px}#warning{color:#a32721}body.active header{display:none}body.act
 #prefs{max-height:90vh;max-height:90dvh;overflow-y:auto}
 #backup{border-top:1px solid #e4e9f2;margin:16px 0;padding:12px 0 0}
 #backup small{margin-top:8px}
-#pasteText{display:block;box-sizing:border-box;width:100%;min-height:100px;padding:10px;border:1px solid #d8dfeb;border-radius:12px;background:white;margin:12px 0;overflow:auto}
+
 body{padding-bottom:calc(60px + var(--keyboard,0px))}
 @media(max-width:360px){#taskActions button{padding:8px 6px;font-size:13px}#count{font-size:12px}}
 /* Video library and per-command clip editor */
@@ -146,6 +146,42 @@ body.active #tabs{display:none}
 .row:focus-within{border-color:var(--a)}
 #editHint{margin-top:10px}
 #rows{overflow-anchor:none}
+
+#rows,#taskActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#taskActions{width:100%}
+#rows{margin-bottom:10px}
+#rows .row{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto 1fr auto;gap:4px;min-width:0;border:1px solid #dbe2ef;border-radius:12px;padding:6px;align-items:center}
+#rows .row:focus-within{border-color:var(--a)}
+.row>span{grid-area:1/1;width:auto}
+.row .timeButton{grid-area:1/2;justify-self:end;font-size:14px;padding:6px}
+.row .del,.row .videoLine .paste{grid-area:1/3;padding:6px;font-size:13px}
+.row .del{color:#b22932;font-size:18px}
+.row .handle{grid-area:1/1;padding:6px}
+.row:has(.handle)>span{display:none}
+.row>textarea{grid-area:2/1/3/4;width:100%;align-self:start;min-height:56px;max-height:122px;overflow:auto;overscroll-behavior:contain;padding:4px 0;line-height:21px}
+.row .videoLine{display:contents}
+.row .videoLine .rowVideo{grid-area:3/1/4/3;justify-self:start;padding:7px 3px;font-size:11px}
+.row .videoLine .skipRead{grid-area:3/2/4/4;justify-self:end;font-size:11px;gap:3px}
+.row .videoLine .videoLabel{grid-area:4/1/5/4;width:100%;font-size:11px}
+.videoLabel:empty{display:none}
+#rows .row{grid-template-columns:auto minmax(0,1fr) auto}
+@media(max-width:375px){#rows .row{padding:4px;gap:2px}.row .videoLine .skipRead{font-size:10px}.row .videoLine .rowVideo{font-size:10px}#practicePane section:has(#rows){padding:8px}}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#toTop{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:max(10px, (100vw - 840px)/2);z-index:4;box-shadow:0 2px 12px #122b5133;border-radius:24px;font-size:13px;padding:10px}
+.libEdit{font-size:13px;padding:7px 12px;color:var(--a)}
+#editTech{display:block;margin:0 0 6px auto}
+.libraryActions .handle{touch-action:none;cursor:grab;font-size:17px;color:var(--a)}
+.libraryActions .remove{color:#ad2630}
+#clipNote{display:block;width:100%;height:78px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #ccd6e5;border-radius:10px;font-size:16px;padding:6px 9px;margin:4px 0}
+#notesBox{display:block;font-size:13px;margin-top:8px}
+#sourceEdit{font-size:13px;padding:6px 10px;margin:6px 0}
+.pasteHelp{grid-column:1/-1;font-size:12px}
+.row .videoLine .rowVideo,.row .videoLine .skipRead{min-height:32px}
+#rows .row>textarea{align-self:start}
+#rows .row:focus-within{scroll-margin-block:60px}
+#rows .row .timeButton{min-height:34px}
+#rows .row .paste{min-height:34px}
+#rows .row .handle{padding:5px}
 </style>
 <header><div class="flex"><svg viewBox="0 0 30 30"><path d="M3 12v6m6-11v16M15 2v26m6-20v14m6-10v6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div><b>Võ lệnh</b><small>Ôn thi Vovinam</small></div></div><button id="settings">⚙ Cài đặt</button></header>
 <div id="warning" role="alert"></div>
@@ -177,10 +213,11 @@ body.active #tabs{display:none}
 <section id="libraryPane" role="tabpanel" aria-labelledby="tabLibrary" hidden>
 <div class="flex between"><h2>Thư viện video</h2><button id="addVideo" class="primary">＋ Thêm video</button></div>
 <input id="librarySearch" type="search" placeholder="Tìm tên video hoặc kỹ thuật..." aria-label="Tìm video">
-<h2 class="librarySectionTitle">Video gốc</h2><small id="libraryCount"></small>
+<div class="flex between"><h2 class="librarySectionTitle">Video gốc</h2><button class="libEdit" id="editSources">Edit</button></div><small id="libraryCount"></small>
 <div id="libraryList"></div>
-<details id="techDetails"><summary class="librarySectionTitle">Kỹ thuật đã gắn <small id="techniqueCount"></small></summary><div id="techniqueList"></div></details>
+<details id="techDetails"><summary class="librarySectionTitle">Kỹ thuật đã gắn <small id="techniqueCount"></small></summary><button class="libEdit" id="editTech">Edit</button><div id="techniqueList"></div></details>
 </section>
+<button id="toTop" class="primary">↑ Lên đầu</button>
 <dialog id="sourceDialog">
 <form id="sourceForm" class="sourceForm">
 <h2 id="sourceTitle">Thêm video YouTube</h2>
@@ -193,10 +230,10 @@ body.active #tabs{display:none}
 </dialog>
 <dialog id="clipDialog">
 <div id="clipHead"><h2 id="clipTitle">Video kỹ thuật</h2><button id="clipClose" aria-label="Đóng video">✕</button></div>
-<small id="clipContext"></small>
+<small id="clipContext"></small><button id="sourceEdit" hidden>Đổi tên / đường dẫn</button>
 <div id="clipSourceGroup"><select id="clipSource" aria-label="Chọn video từ thư viện"></select><button id="clipAddSource">＋ Thêm video</button></div>
 <div id="playerShell"><div id="playerPlaceholder">Chọn video để xem.</div></div>
-<small id="videoReadout">00:00</small>
+<label id="notesBox">Ghi chú · tự lưu theo dòng<textarea id="clipNote" placeholder="Ghi chú khi xem kỹ thuật…" rows="3"></textarea></label><small id="videoReadout">00:00</small>
 <small id="playerStatus" role="status"></small>
 <a id="watchSource" target="_blank" rel="noopener noreferrer" hidden>Mở video gốc trên YouTube ↗</a><button id="retryVideo" hidden>↻ Tải lại trình phát</button>
 <div id="clipFields">
@@ -229,7 +266,6 @@ body.active #tabs{display:none}
 <small>Cả hai máy cần mở Võ Lệnh và có mạng (ưu tiên cùng Wi-Fi). Sau khi ghép, thay đổi được đồng bộ khi còn kết nối. Mã chờ ghép có hiệu lực tối đa 5 phút.</small>
 <div class="syncBottom"><button id="syncDisconnect" hidden>Ngắt kết nối</button><button id="syncDone" class="primary">Xong</button></div>
 </dialog>
-<dialog id="pasteDialog"><h2>Dán khẩu lệnh</h2><p>Chạm giữ ô bên dưới, chọn Dán trong menu của thiết bị rồi xác nhận.</p><textarea id="pasteText" rows="3" placeholder="Dán nội dung tại đây"></textarea><div class="flex"><button id="cancelPaste">Hủy</button><button id="confirmPaste" class="primary">Xác nhận</button></div></dialog>
 <dialog id="time"><h2 id="timeTitle">Thời gian thực hiện</h2><small id="timeScope" hidden></small><div style="display:flex;text-align:center;margin-top:16px"><span style="flex:1">Phút</span><span style="flex:1">Giây</span></div>
 <div id="drums" class="flex"><div class="wheel"></div>•<div class="wheel"></div></div>
 <div class="flex"><button onclick="this.closest('dialog').close()">Hủy</button><button class="primary" id="apply">Xác nhận</button></div></dialog>
@@ -358,7 +394,7 @@ function setupTime(button,r){
 }
 document.addEventListener('pointerdown',e=>{
  if(!e.target.closest('.timeButton,#paintNotice'))closePainter()
- if(!e.target.closest('#techDetails'))$('techDetails').open=false
+ if(!e.target.closest('#techDetails,dialog'))$('techDetails').open=false
 },true)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePainter()})
 $('paintNotice').onclick=()=>{if(paintSource)$('paintNotice').textContent='Chạm vào thời gian cần dán · '+fmt(paintSource.value)}
@@ -374,22 +410,23 @@ function endDrag(commit){
  if(!commit)return
  const to=dropIndex(d.from,d.boundary)
  if(to===d.from)return
- moveRow(task().rows,d.from,to);save();render()
- $('rows').children[to].scrollIntoView({block:'nearest'})
+ d.reorder(d.from,to)
+ d.grid.children[to]?.scrollIntoView({block:'nearest'})
 }
 function positionDrag(){
  const d=drag;if(!d)return
- const rows=$('rows').children
- let i=0
- while(i<rows.length){
-  const rect=rows[i].getBoundingClientRect()
-  if(d.y<rect.top+rect.height/2)break
-  i++
- }
- d.boundary=i
- const rect=$('rows').getBoundingClientRect()
- d.line.style.top=(rows[i]?rows[i].getBoundingClientRect().top:rect.bottom)+'px'
+ const tiles=[...d.grid.children]
+ let best=Infinity,index=d.from
+ tiles.forEach((el,i)=>{
+  const r=el.getBoundingClientRect()
+  const distance=Math.hypot(Math.max(r.left-d.x,0,d.x-r.right),Math.max(r.top-d.y,0,d.y-r.bottom))
+  if(distance<best){best=distance;index=i}
+ })
+ d.boundary=index+(index>d.from?1:0)
+ const rect=tiles[index].getBoundingClientRect()
+ Object.assign(d.line.style,{top:rect.top+'px',height:rect.height+'px',width:'3px',left:(index>d.from?rect.right-2:rect.left)+'px'})
  d.ghost.style.top=(d.y-18)+'px'
+ d.ghost.style.left=(d.x-d.ghost.offsetWidth/2)+'px'
 }
 function dragFrame(){
  if(!drag)return
@@ -401,25 +438,31 @@ function setupHandle(div,i,r){
  const handle=element('button','handle','☰')
  handle.setAttribute('aria-label','Kéo dòng '+(i+1)+' hoặc dùng phím lên xuống')
  div.prepend(handle)
+ gridHandle(handle,div,$('rows'),i,(i+1)+' · '+(r.text||'Dòng trống'),(from,to)=>{
+  moveRow(task().rows,from,to);save();render()
+ })
+}
+function gridHandle(handle,div,grid,i,title,reorder){
  handle.oncontextmenu=e=>e.preventDefault()
  handle.onpointerdown=e=>{
   if(drag||!e.isPrimary||e.button!==0)return
   e.preventDefault();handle.setPointerCapture(e.pointerId)
-  const line=element('div','dropLine'),ghost=element('div','dragGhost',(i+1)+' · '+(r.text||'Dòng trống'))
-  const rect=$('rows').getBoundingClientRect()
-  for(const el of [line,ghost]){el.style.left=rect.left+'px';el.style.width=rect.width+'px';document.body.append(el)}
+  const line=element('div','dropLine'),ghost=element('div','dragGhost',title)
+  ghost.style.width=div.offsetWidth+'px'
+  document.body.append(line,ghost)
   div.classList.add('dragging')
-  drag={div,from:i,boundary:i,line,ghost,y:e.clientY,id:e.pointerId}
+  drag={div,grid,reorder,from:i,boundary:i,line,ghost,x:e.clientX,y:e.clientY,id:e.pointerId}
   dragFrame()
  }
- handle.onpointermove=e=>{if(drag?.id===e.pointerId)drag.y=e.clientY}
- handle.onpointerup=e=>{if(drag?.id===e.pointerId){drag.y=e.clientY;positionDrag();endDrag(true)}}
+ handle.onpointermove=e=>{if(drag?.id===e.pointerId){drag.x=e.clientX;drag.y=e.clientY}}
+ handle.onpointerup=e=>{if(drag?.id===e.pointerId){drag.x=e.clientX;drag.y=e.clientY;positionDrag();endDrag(true)}}
  handle.onpointercancel=handle.onlostpointercapture=e=>{if(drag?.id===e.pointerId)endDrag(false)}
  handle.onkeydown=e=>{
-  if(!['ArrowUp','ArrowDown'].includes(e.key))return
-  e.preventDefault();const to=i+(e.key==='ArrowUp'?-1:1)
-  if(to<0||to>=task().rows.length)return
-  moveRow(task().rows,i,to);save();render();$('rows').children[to].querySelector('.handle').focus()
+  const step={ArrowUp:-1,ArrowDown:1,ArrowLeft:-1,ArrowRight:1}[e.key]
+  if(!step)return
+  e.preventDefault();const to=i+step
+  if(to<0||to>=grid.children.length)return
+  reorder(i,to);grid.children[to].querySelector('.handle').focus()
  }
 }
 function setListEdit(value){
@@ -447,10 +490,21 @@ function preview(){
  $('clock').textContent=first&&!db.mode?fmt(first.t):'–:––'
  $('play').disabled=!first||editingList;$('bar').style.width='100%'
 }
-function fit(el){el.style.height='auto';el.style.height=el.scrollHeight+'px'}
-let pasteTarget=null
+function fit(el){
+ if(!el.offsetWidth)return
+ el.style.height='auto';el.style.height=el.scrollHeight+'px'
+}
+$('toTop').onclick=()=>{document.activeElement?.blur();window.scrollTo(0,0)}
+function pasteHelp(input,message){
+ const hint=element('small','pasteHelp',message)
+ hint.setAttribute('role','status')
+ input.closest('.row').querySelector('.pasteHelp')?.remove()
+ input.closest('.row').append(hint)
+ input.addEventListener('input',()=>hint.remove(),{once:true})
+}
 
 function focusRow(input){
+ input.setSelectionRange(input.value.length,input.value.length)
  if(document.activeElement!==input)input.focus({preventScroll:true})
  requestAnimationFrame(()=>{
   if(document.activeElement!==input)return
@@ -461,32 +515,31 @@ function focusRow(input){
 }
 function insertClipboard(input,text,start,end){
  if(!input.isConnected||active)return
+ const top=input.getBoundingClientRect().top
+ text=text.replace(/\r\n?/g,'\n')
  input.setRangeText(text,start,end,'end')
  input.dispatchEvent(new Event('input',{bubbles:true}))
- focusRow(input)
+ const pos=start+text.length
+ if(document.activeElement!==input)input.focus({preventScroll:true})
+ input.setSelectionRange(pos,pos)
+ if(pos===input.value.length)input.scrollTop=input.scrollHeight
+ const delta=input.getBoundingClientRect().top-top
+ if(Math.abs(delta)>1)window.scrollBy(0,delta)
 }
 async function pasteInto(input){
- const start=input.selectionStart,end=input.selectionEnd
+ if(document.activeElement!==input)input.focus({preventScroll:true})
+ const start=input.selectionStart,end=input.selectionEnd,before=input.value
  try{
   if(!navigator.clipboard?.readText)throw Error()
   const text=await navigator.clipboard.readText()
-  if(!text){alert('Bộ nhớ tạm chưa có nội dung văn bản.');focusRow(input);return}
+  if(input.value!==before||!input.isConnected)return
+  if(!text){pasteHelp(input,'Chưa có văn bản để dán.');return}
   insertClipboard(input,text,start,end)
  }catch{
   if(!input.isConnected||active)return
-  pasteTarget={input,start,end}
-  $('pasteText').value=''
-  $('pasteDialog').showModal()
-  $('pasteText').focus()
+  pasteHelp(input,'Chạm giữ ô nhập rồi chọn Dán trên bàn phím hoặc menu của máy.')
  }
 }
-$('cancelPaste').onclick=()=>$('pasteDialog').close()
-$('confirmPaste').onclick=()=>{
- const target=pasteTarget,text=$('pasteText').value
- $('pasteDialog').close()
- if(target&&text)insertClipboard(target.input,text,target.start,target.end)
-}
-$('pasteDialog').onclose=()=>{pasteTarget=null}
 function appendRow(r,i){
  const div=document.createElement('div');div.className='row'
  div.innerHTML='<span></span><textarea rows="1" placeholder="Nhập khẩu lệnh"></textarea><button class="paste" type="button">Dán</button><button class="timeButton"></button><button class="del">×</button><div class="videoLine"><button class="rowVideo"></button><div class="videoLabel"></div><label class="skipRead"><input type="checkbox">Không đọc</label></div>'
@@ -494,12 +547,16 @@ function appendRow(r,i){
  input.setAttribute('aria-label','Khẩu lệnh '+(i+1));del.setAttribute('aria-label','Xóa dòng '+(i+1));paste.setAttribute('aria-label','Dán vào dòng '+(i+1))
  input.readOnly=editingList
  input.oninput=()=>{r.text=input.value;fit(input);save();preview()}
- paste.onpointerdown=e=>{if(document.activeElement===input)e.preventDefault()}
+ paste.onpointerdown=e=>{e.preventDefault();if(document.activeElement!==input)input.focus({preventScroll:true})}
+ paste.ontouchend=e=>{if(e.cancelable&&e.changedTouches.length===1){
+  const touch=e.changedTouches[0]
+  if(document.elementFromPoint(touch.clientX,touch.clientY)===paste){e.preventDefault();pasteInto(input)}
+ }}
  paste.onmousedown=e=>e.preventDefault()
  paste.onclick=()=>pasteInto(input)
  setupTime(time,r)
  del.hidden=!editingList
- del.onclick=()=>{if(editingList&&((!r.text&&!r.video)||confirm('Xóa dòng '+(i+1)+'?'))){task().rows.splice(i,1);save();render()}}
+ del.onclick=()=>{if(editingList&&((!r.text&&!r.video&&!r.note)||confirm('Xóa dòng '+(i+1)+'?'))){task().rows.splice(i,1);save();render()}}
  const videoLine=div.querySelector('.videoLine'),linkButton=videoLine.querySelector('.rowVideo'),label=videoLine.querySelector('.videoLabel')
  videoLine.insertBefore(paste,label)
  paste.hidden=editingList
@@ -547,7 +604,7 @@ function copyName(source){
  }
 }
 function cloneTask(source,name){
- return {name,rows:source.rows.map(r=>({text:r.text,t:r.t,...(r.noRead?{noRead:true}:{}),...(r.video?{video:{...r.video}}:{})}))}
+ return {name,rows:source.rows.map(r=>({text:r.text,t:r.t,...(r.note?{note:r.note}:{}),...(r.noRead?{noRead:true}:{}),...(r.video?{video:{...r.video}}:{})}))}
 }
 function naming(action){
  const source=task(),create=action==='create',duplicate=action==='duplicate'
@@ -591,7 +648,7 @@ function decodeBackup(raw){
   return {name:t.name,rows:t.rows.map(r=>{
    if(!r||typeof r.text!=='string'||!duration(r.t))throw Error('Khẩu lệnh hoặc thời gian không hợp lệ.')
    if(r.noRead!==undefined&&typeof r.noRead!=='boolean')throw Error('Tùy chọn Không đọc không hợp lệ.')
-   const base={text:r.text,t:r.t,...(r.noRead?{noRead:true}:{})}
+   const base={text:r.text,t:r.t,...(typeof r.note==='string'?{note:r.note}:{}),...(Number.isSafeInteger(r.techOrder)?{techOrder:r.techOrder}:{}),...(r.noRead?{noRead:true}:{})}
    if(r.video!==undefined&&r.video!==null){
     if(!r.video||!ids.has(r.video.sourceId))throw Error('Khẩu lệnh tham chiếu đến video không có trong thư viện.')
     return {...base,video:{sourceId:r.video.sourceId,...decodeSegment(r.video)}}
@@ -771,7 +828,7 @@ function actionButton(text,handler,cls){
 function usageCount(id){return db.tasks.reduce((n,t)=>n+t.rows.filter(r=>r.video?.sourceId===id).length,0)}
 function showTab(tab){
  if(active)return
- const library=tab==='library';$('techDetails').open=false
+ libraryEdit='';const library=tab==='library';$('techDetails').open=false
  $('practicePane').hidden=library;$('libraryPane').hidden=!library
  $('tabPractice').setAttribute('aria-selected',String(!library));$('tabLibrary').setAttribute('aria-selected',String(library))
  if(library){if(editingList)setListEdit(false);renderLibrary()}
@@ -780,7 +837,31 @@ function showTab(tab){
 }
 $('tabPractice').onclick=()=>showTab('practice')
 $('tabLibrary').onclick=()=>showTab('library')
+let libraryEdit=''
+function editLibrary(kind){
+ endDrag(false)
+ libraryEdit=libraryEdit===kind?'':kind
+ renderLibrary()
+}
+$('editSources').onclick=()=>editLibrary('sources')
+$('editTech').onclick=()=>editLibrary('tech')
+$('techDetails').ontoggle=()=>{if(!$('techDetails').open&&libraryEdit==='tech')editLibrary('tech')}
+function libraryTools(item,buttons,grid,all,visible,i,remove){
+ const handle=actionButton('☰',null,'handle')
+ handle.setAttribute('aria-label','Kéo để đổi vị trí '+(i+1))
+ buttons.append(handle,actionButton('Xóa',remove,'remove'))
+ gridHandle(handle,item,grid,i,item.firstChild.textContent,(from,to)=>{
+  const slots=visible.map(entry=>all.indexOf(entry))
+  moveRow(visible,from,to)
+  slots.forEach((slot,k)=>all[slot]=visible[k])
+  if(grid===$('techniqueList'))all.forEach(({row},rank)=>row.techOrder=rank)
+  save();renderLibrary()
+ })
+}
 function renderLibrary(){
+ endDrag(false)
+ $('editSources').textContent=libraryEdit==='sources'?'Xong':'Edit'
+ $('editTech').textContent=libraryEdit==='tech'?'Xong':'Edit'
  const search=norm($('librarySearch').value).trim()
  const videos=db.videos.filter(v=>norm(v.name+' '+v.youtubeId).includes(search))
  $('libraryCount').textContent=search?videos.length+' / '+db.videos.length+' video':db.videos.length+' video'
@@ -788,30 +869,35 @@ function renderLibrary(){
  if(!videos.length){
   $('libraryList').append(element('div','libraryEmpty',search?'Không tìm thấy video phù hợp.':'Chưa có video. Bấm Thêm video để lưu link YouTube đầu tiên.'))
  }
- videos.forEach(source=>{
+ videos.forEach((source,i)=>{
   const item=element('div','libraryItem'),title=element('div','libraryTitle',source.name)
   const clip=source.clip||BASE_CLIP,uses=usageCount(source.id)
   const detail=element('small','',segmentLabel(clip)+' · '+uses+' khẩu lệnh đang dùng')
   const buttons=element('div','libraryActions')
-  buttons.append(actionButton('▶ Xem / sửa',()=>openLibraryClip(source),'primary'),
-   actionButton('Sửa',()=>openSourceForm(source)),actionButton('Xóa',()=>removeSource(source)))
   item.append(title,detail,buttons);$('libraryList').append(item)
+  if(libraryEdit==='sources')libraryTools(item,buttons,$('libraryList'),db.videos,videos,i,()=>removeSource(source))
+  else buttons.append(actionButton('▶ Xem / sửa',()=>openLibraryClip(source),'primary'))
  })
  const techniques=[]
  db.tasks.forEach(t=>t.rows.forEach((r,index)=>{
   const source=sourceById(r.video?.sourceId)
   if(source)techniques.push({task:t,row:r,index,source})
  }))
+ techniques.sort((a,b)=>(a.row.techOrder??Infinity)-(b.row.techOrder??Infinity))
  const found=techniques.filter(({task:t,row:r,source})=>norm(t.name+' '+r.text+' '+source.name).includes(search))
  $('techniqueCount').textContent=search?found.length+' / '+techniques.length+' kỹ thuật':techniques.length+' kỹ thuật'
  $('techniqueList').replaceChildren()
  if(!found.length)$('techniqueList').append(element('div','libraryEmpty',search?'Không tìm thấy kỹ thuật phù hợp.':'Gắn video vào từng dòng trong tab Võ Lệnh để tra cứu tại đây.'))
- found.forEach(({task:t,row:r,index,source})=>{
+ found.forEach(({task:t,row:r,index,source},i)=>{
   const item=element('div','libraryItem'),title=element('div','libraryTitle',r.text.trim()||'Khẩu lệnh chưa nhập')
   const detail=element('small','',t.name+' · '+segmentLabel(r.video));detail.title=source.name
   const buttons=element('div','libraryActions')
-  buttons.append(actionButton('▶ Xem',()=>openRowClip(r,index,true,false,t.name),'primary'))
   item.append(title,detail,buttons);$('techniqueList').append(item)
+  if(libraryEdit==='tech')libraryTools(item,buttons,$('techniqueList'),techniques,found,i,()=>{
+   if(!confirm('Gỡ video và mốc thời gian của “'+title.textContent+'” trong '+t.name+'? Khẩu lệnh, ghi chú và video gốc vẫn được giữ.'))return
+   delete r.video;delete r.techOrder;save();renderLibrary();render()
+  })
+  else buttons.append(actionButton('▶ Xem / sửa',()=>openRowClip(r,index,true,false,t.name),'primary'))
  })
 }
 $('librarySearch').oninput=()=>renderLibrary()
@@ -831,6 +917,7 @@ function openSourceForm(source=null,onSaved=null){
    let result=source
    if(source){
     if(videoId!==source.youtubeId&&usageCount(source.id)>0)throw Error('Video này đang được gắn vào khẩu lệnh. Hãy thêm video mới để giữ nguyên các mốc cũ.')
+    if(videoId!==source.youtubeId&&!confirm('Đổi đường dẫn sẽ đặt lại mốc thời gian của video này. Tiếp tục?'))return
     if(videoId!==source.youtubeId)source.clip={...BASE_CLIP,start}
     source.name=name;source.youtubeId=videoId
    }else{
@@ -845,7 +932,7 @@ $('sourceCancel').onclick=()=>$('sourceDialog').close()
 function removeSource(source){
  const usage=usageCount(source.id)
  if(!confirm('Xóa video "'+source.name+'"?'+(usage?' '+usage+' khẩu lệnh sẽ bỏ liên kết video. Nội dung và thời gian luyện tập vẫn được giữ.':'')))return
- db.tasks.forEach(t=>t.rows.forEach(r=>{if(r.video?.sourceId===source.id)delete r.video}))
+ db.tasks.forEach(t=>t.rows.forEach(r=>{if(r.video?.sourceId===source.id){delete r.video;delete r.techOrder}}))
  db.videos=db.videos.filter(v=>v.id!==source.id);save();renderLibrary();render()
 }
 
@@ -1066,6 +1153,12 @@ function openClip(ctx,source,clip,auto){
  clipContext={...ctx,source:null,run:null}
  $('clipTitle').textContent=ctx.kind==='library'?source.name:'Video kỹ thuật'
  $('clipContext').textContent=ctx.viewOnly?'Buổi tập đã tạm dừng. Bấm Tiếp tục sau khi xem xong.':ctx.kind==='library'?'Lưu mốc mặc định để dùng khi gắn video này vào khẩu lệnh.':((ctx.taskName||task().name)+' · Dòng '+(ctx.index+1)+' · '+(ctx.row.text.trim()||'Khẩu lệnh chưa nhập'))
+ $('sourceEdit').hidden=ctx.kind!=='library'
+ $('sourceEdit').onclick=()=>openSourceForm(source,updated=>{closeClip();openLibraryClip(updated)})
+ $('notesBox').hidden=!ctx.row
+ $('clipNote').value=ctx.row?.note||''
+ $('clipNote').scrollTop=0
+ $('clipNote').oninput=()=>{if(ctx.row){ctx.row.note=$('clipNote').value;save()}}
  $('clipSourceGroup').hidden=ctx.kind==='library'||ctx.viewOnly
  $('clipRemove').hidden=ctx.kind!=='row'||ctx.viewOnly||!ctx.row.video
  $('clipSave').textContent=ctx.viewOnly?'Xong':ctx.kind==='library'?'Lưu mốc mặc định':'Lưu liên kết'
@@ -1089,10 +1182,15 @@ $('clipDialog').onclose=()=>{if(!$('clipDialog').open)cleanClip()}
 $('clipSource').onchange=e=>{
  const ctx=clipContext;if(!ctx||ctx.viewOnly)return
  const id=e.target.value
+ if(ctx.source?.id===id)return
+ if(ctx.source&&!confirm('Đổi video sẽ thay các mốc bắt đầu và kết thúc đang chọn. Bạn muốn tiếp tục?')){
+  e.target.value=ctx.source.id;return
+ }
  selectClipSource(id,ctx.row?.video?.sourceId===id?ctx.row.video:null,false)
 }
 $('clipAddSource').onclick=()=>{
  if(!clipContext||clipContext.viewOnly)return
+ if(clipContext.source&&!confirm('Gắn video mới sẽ thay các mốc thời gian đang chọn. Tiếp tục?'))return
  try{player?.pauseVideo()}catch{}
  openSourceForm(null,source=>{
   if(!clipContext||!$('clipDialog').open)return
@@ -1123,7 +1221,8 @@ $('clipSave').onclick=()=>{
 }
 $('clipRemove').onclick=()=>{
  const ctx=clipContext;if(!ctx||ctx.kind!=='row'||ctx.viewOnly)return
- delete ctx.row.video;save();closeClip();render();renderLibrary()
+ if(!confirm('Gỡ video và các mốc thời gian khỏi dòng này? Ghi chú và video gốc vẫn được giữ.'))return
+ delete ctx.row.video;delete ctx.row.techOrder;save();closeClip();render();renderLibrary()
 }
 $('stageVideo').onclick=()=>{
  if(!active||!sourceById(row?.video?.sourceId))return
@@ -1226,7 +1325,7 @@ function syncPhase(s,phase,message,wait=120000){
  s.phase=phase;s.deadline=wait?Date.now()+wait:0;syncStatus(message)
 }
 function syncBlocked(){
- return active||editingList||paintSource||['clipDialog','sourceDialog','naming','time','pasteDialog'].some(id=>$(id).open)||
+ return active||editingList||libraryEdit||paintSource||['clipDialog','sourceDialog','naming','time'].some(id=>$(id).open)||
  !!document.activeElement?.matches?.('#rows textarea')
 }
 function applySyncSnapshot(raw,initial=false){
