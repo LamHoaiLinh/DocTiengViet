@@ -227,7 +227,7 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 <small id="editHint" hidden>Kéo ☰ để chèn dòng vào vị trí mới. Bấm × để xóa dòng.</small>
 <button id="paintNotice" class="primary" hidden></button>
 <div id="rows"></div><button id="add">＋ Thêm dòng</button></section>
-<small>Lưu tự động trên trình duyệt này. Khi tập, hãy mở âm lượng và giữ trang ở phía trước.</small>
+<small>Võ Lệnh 1.13 · Lưu tự động trên trình duyệt này. Khi tập, hãy mở âm lượng và giữ trang ở phía trước.</small>
 </fieldset>
 </main>
 <section id="libraryPane" role="tabpanel" aria-labelledby="tabLibrary" hidden>
@@ -1074,6 +1074,10 @@ function applyVideoRate(ctx){
   else if($('playerStatus').textContent.startsWith('Video này hiện chỉ hỗ trợ'))playerStatus('')
  }catch{}
 }
+function prepareSound(ctx){
+ if(!ctx?.awaitingPlay||ctx!==clipContext||!playerReady)return
+ try{player.unMute();if(player.getVolume()===0)player.setVolume(80)}catch{}
+}
 function startSegment(ctx,clip,auto=true){
  if(ctx!==clipContext||!playerReady||!clip)return
  ctx.run={...clip,finished:false,lastRestart:performance.now()}
@@ -1133,6 +1137,7 @@ function monitorPlayer(ctx){
 function handlePlayerState(ctx,event){
  if(ctx!==clipContext||!playerReady)return
  if(event.data===1){
+  if(ctx.awaitingPlay){prepareSound(ctx);ctx.awaitingPlay=false}
   // A user who presses the native Play button after a completed segment sees it again.
   if(ctx.run?.finished){startSegment(ctx,ctx.run,true);return}
   applyVideoRate(ctx)
@@ -1160,7 +1165,7 @@ async function mountPlayer(ctx,auto){
   const YT=await loadYouTubeApi()
   if(ctx!==clipContext||generation!==playerGeneration||!$('clipDialog').open)return
   const mount=element('div');mount.id='playerMount';$('playerShell').replaceChildren(mount)
-  const playerVars={playsinline:1,rel:0,controls:1}
+  const playerVars={autoplay:0,playsinline:1,rel:0,controls:1}
   if(/^https?:$/.test(location.protocol))playerVars.origin=location.origin
   player=new YT.Player(mount,{
    videoId:ctx.source.youtubeId,width:'100%',height:'100%',playerVars,
@@ -1168,9 +1173,11 @@ async function mountPlayer(ctx,auto){
     onReady:e=>{
      if(ctx!==clipContext||generation!==playerGeneration){try{e.target.destroy()}catch{};return}
      clearTimeout(playerReadyTimer);playerReadyTimer=0;player=e.target;playerReady=true;$('retryVideo').hidden=true;setVideoControls()
-     try{player.getIframe().title='Video kỹ thuật '+ctx.source.name;player.unMute();if(player.getVolume()===0)player.setVolume(80)}catch{}
+     try{player.getIframe().title='Video kỹ thuật '+ctx.source.name}catch{}
+     ctx.awaitingPlay=true
+     prepareSound(ctx)
      const config=readClipForAction()
-     if(config)startSegment(ctx,config,auto);else playerStatus('Chỉnh lại mốc rồi bấm Phát đoạn.')
+     if(config)startSegment(ctx,config,false);else playerStatus('Chỉnh lại mốc rồi bấm Phát đoạn.')
      monitorPlayer(ctx)
      clearInterval(playerTimer);playerTimer=setInterval(()=>monitorPlayer(ctx),150)
     },
@@ -1296,8 +1303,8 @@ $('markEnd').onclick=()=>{
  if(!playerReady)return
  $('clipEnd').value=videoTime(Math.ceil(playerTime()));$('clipError').textContent=''
 }
-$('browseVideo').onclick=()=>playWhole(clipContext)
-$('playClip').onclick=()=>{const clip=readClipForAction();if(clip)startSegment(clipContext,clip,true)}
+$('browseVideo').onclick=()=>{prepareSound(clipContext);playWhole(clipContext)}
+$('playClip').onclick=()=>{const clip=readClipForAction();if(clip){prepareSound(clipContext);startSegment(clipContext,clip,true)}}
 $('clipRate').onchange=()=>applyVideoRate(clipContext)
 $('clipLoop').onchange=()=>{if(clipContext?.run)clipContext.run.loop=$('clipLoop').checked}
 $('clipSave').onclick=()=>{
