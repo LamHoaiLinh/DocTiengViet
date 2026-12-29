@@ -187,6 +187,18 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 #clipDialog[open]{position:fixed;inset:auto 0 auto 0;top:calc(var(--clipY,0px) + max(8px,env(safe-area-inset-top)));margin:0 auto;max-height:calc(var(--clipH,100vh) - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none}
 #clipHead{position:sticky;top:0;background:white;z-index:2}
 #clipContext{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+
+#rows .row>span{display:grid;place-items:center;width:auto;min-width:25px;height:25px;padding:0 5px;border-radius:9px;background:linear-gradient(140deg,#178548,#045534);color:white;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+#rows .row:has(.handle)>span{display:none}
+#tasks{display:flex;align-items:center;width:100%;text-align:left;gap:8px;margin:12px 0}
+#tasks span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tasks:after{content:'▾';color:var(--a)}
+#taskActions #duplicateTask{white-space:normal;line-height:1.2}
+#taskWheel{margin:12px 0;background:linear-gradient(transparent 40%,var(--bg) 40% 60%,transparent);text-align:center}
+#taskWheel div{display:flex;align-items:center;justify-content:center;line-height:18px;font-size:15px;padding:0 5px;overflow-wrap:anywhere;overflow:hidden}
+#taskWheel [aria-selected=true]{font-weight:700;color:var(--a)}
+#taskChoice{overflow-wrap:anywhere;margin:10px 0;text-align:center}
+#soundOn{padding:7px 12px;margin-top:6px;font-size:14px}
 </style>
 <header><div class="flex"><svg viewBox="0 0 30 30"><path d="M3 12v6m6-11v16M15 2v26m6-20v14m6-10v6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div><b>Võ lệnh</b><small>Ôn thi Vovinam</small></div></div><button id="settings">⚙ Cài đặt</button></header>
 <div id="warning" role="alert"></div>
@@ -207,8 +219,8 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 <label><input type="radio" name="mode">Ngẫu nhiên<br>có trùng</label>
 </div><div id="rounds" hidden aria-label="Số lượt"><button value="1">1×</button><button value="2">2×</button><button value="4">4×</button></div><small id="hint"></small></section>
 <section><div class="flex between"><h2>Tác vụ</h2><button id="create" class="primary">＋ Thêm tác vụ</button></div>
-<select id="tasks" aria-label="Chọn tác vụ"></select>
-<div class="flex between" id="taskSummary"><small id="count"></small><div id="taskActions"><button id="rename">Đổi tên</button><button id="allTime">Đổi giờ tất cả</button><button id="duplicateTask">Nhân bản</button><button id="editList">Edit danh sách</button></div></div>
+<button id="tasks" aria-haspopup="dialog"><span id="taskName"></span></button>
+<div class="flex between" id="taskSummary"><small id="count"></small><div id="taskActions"><button id="rename">Đổi tên</button><button id="allTime">Đổi giờ tất cả</button><button id="duplicateTask">Nhân bản DS tác vụ</button><button id="editList">Edit danh sách</button></div></div>
 <small id="editHint" hidden>Kéo ☰ để chèn dòng vào vị trí mới. Bấm × để xóa dòng.</small>
 <button id="paintNotice" class="primary" hidden></button>
 <div id="rows"></div><button id="add">＋ Thêm dòng</button></section>
@@ -237,7 +249,7 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 <div id="clipHead"><h2 id="clipTitle">Video kỹ thuật</h2><button id="clipClose" aria-label="Đóng video">✕</button></div>
 <small id="clipContext"></small><button id="sourceEdit" hidden>Đổi tên / đường dẫn</button>
 <div id="clipSourceGroup"><select id="clipSource" aria-label="Chọn video từ thư viện"></select><button id="clipAddSource">＋ Thêm video</button></div>
-<div id="playerShell"><div id="playerPlaceholder">Chọn video để xem.</div></div>
+<div id="playerShell"><div id="playerPlaceholder">Chọn video để xem.</div></div><button id="soundOn" hidden>Bật tiếng</button>
 <label id="notesBox">Ghi chú · tự lưu theo dòng<textarea id="clipNote" placeholder="Ghi chú khi xem kỹ thuật…" rows="3"></textarea></label><small id="videoReadout">00:00</small>
 <small id="playerStatus" role="status"></small>
 <a id="watchSource" target="_blank" rel="noopener noreferrer" hidden>Mở video gốc trên YouTube ↗</a><button id="retryVideo" hidden>↻ Tải lại trình phát</button>
@@ -271,6 +283,9 @@ html.clipOpen body{position:fixed;top:var(--clipShift);left:0;right:0}
 <small>Cả hai máy cần mở Võ Lệnh và có mạng (ưu tiên cùng Wi-Fi). Sau khi ghép, thay đổi được đồng bộ khi còn kết nối. Mã chờ ghép có hiệu lực tối đa 5 phút.</small>
 <div class="syncBottom"><button id="syncDisconnect" hidden>Ngắt kết nối</button><button id="syncDone" class="primary">Xong</button></div>
 </dialog>
+<dialog id="taskPicker" aria-labelledby="taskHeading"><h2 id="taskHeading">Chọn tác vụ</h2>
+<div id="taskWheel" class="wheel" role="listbox" aria-label="Danh sách tác vụ" tabindex="0"></div>
+<small id="taskChoice"></small><div class="flex"><button id="taskCancel">Hủy</button><button class="primary" id="taskApply">Xác nhận</button></div></dialog>
 <dialog id="time"><h2 id="timeTitle">Thời gian thực hiện</h2><small id="timeScope" hidden></small><div style="display:flex;text-align:center;margin-top:16px"><span style="flex:1">Phút</span><span style="flex:1">Giây</span></div>
 <div id="drums" class="flex"><div class="wheel"></div>•<div class="wheel"></div></div>
 <div class="flex"><button onclick="this.closest('dialog').close()">Hủy</button><button class="primary" id="apply">Xác nhận</button></div></dialog>
@@ -295,7 +310,7 @@ function theme(){
  let b=document.createElement('button');b.textContent=name;b.style.background=color;b.setAttribute('aria-pressed',db.color===i)
  b.onclick=()=>{db.color=i;theme();save()};$('colors').append(b)})
 }
-const wheels=[...document.querySelectorAll('.wheel')]
+const wheels=[...document.querySelectorAll('#drums .wheel')]
 wheels.forEach((w,i)=>{
  w.tabIndex=0;w.setAttribute('aria-label',i?'Giây':'Phút')
  for(let j=0;j<60;j++){let d=document.createElement('div');d.textContent=pad(j);d.onclick=()=>w.scrollTop=j*44;w.append(d)}
@@ -580,7 +595,7 @@ function appendRow(r,i){
 }
 function render(){
  endDrag(false);closePainter()
- $('tasks').replaceChildren(...db.tasks.map((t,i)=>new Option(t.name,i)));$('tasks').selectedIndex=db.index
+ $('taskName').textContent=task().name;$('tasks').setAttribute('aria-label','Chọn tác vụ · '+task().name)
  $('rows').replaceChildren()
  task().rows.forEach(appendRow);preview()
 }
@@ -590,7 +605,36 @@ window.onresize=()=>{
  layoutWidth=window.innerWidth
  document.querySelectorAll('#rows textarea').forEach(fit)
 }
-$('tasks').onchange=e=>{db.index=e.target.selectedIndex;save();render()}
+const taskWheel=$('taskWheel')
+function wheelIndex(){return Math.max(0,Math.min(db.tasks.length-1,Math.round(taskWheel.scrollTop/44)))}
+function highlightTask(){
+ const i=wheelIndex()
+ taskWheel.querySelector('[aria-selected=true]')?.setAttribute('aria-selected','false')
+ taskWheel.children[i]?.setAttribute('aria-selected','true')
+ taskWheel.setAttribute('aria-activedescendant','taskOption'+i)
+ $('taskChoice').textContent=db.tasks[i].name+' · '+db.tasks[i].rows.length+' dòng'
+}
+function spinTask(i){taskWheel.scrollTop=i*44;highlightTask()}
+taskWheel.onscroll=highlightTask
+taskWheel.onkeydown=e=>{
+ if(e.key==='Enter'){$('taskApply').click();return}
+ const step={ArrowDown:1,ArrowUp:-1}[e.key]
+ if(step){e.preventDefault();spinTask(wheelIndex()+step)}
+}
+$('tasks').onclick=()=>{
+ taskWheel.replaceChildren(...db.tasks.map((t,i)=>{
+  const opt=element('div','',t.name)
+  opt.id='taskOption'+i;opt.setAttribute('role','option');opt.onclick=()=>spinTask(i)
+  return opt
+ }))
+ $('taskPicker').showModal();spinTask(db.index)
+}
+$('taskCancel').onclick=()=>$('taskPicker').close()
+$('taskApply').onclick=()=>{
+ const i=wheelIndex()
+ $('taskPicker').close()
+ if(i!==db.index){db.index=i;save();render()}
+}
 const blank=()=>({text:'',t:db.t})
 $('add').onclick=()=>{
  const r=blank(),i=task().rows.push(r)-1
@@ -972,7 +1016,13 @@ function setVideoControls(){
  $('clipRate').disabled=!have;$('clipLoop').disabled=!have
  $('clipSave').disabled=!have&&!ctx?.viewOnly
 }
+$('soundOn').onclick=()=>{
+ if(!playerReady)return
+ player.unMute();if(!player.getVolume())player.setVolume(80)
+ $('soundOn').hidden=true
+}
 function destroyPlayer(message='Chọn video để xem.'){
+ $('soundOn').hidden=true
  playerGeneration++;clearInterval(playerTimer);clearTimeout(playerReadyTimer);playerTimer=playerReadyTimer=0;$('retryVideo').hidden=true
  const previous=player;player=null;playerReady=false
  try{previous?.destroy()}catch{}
@@ -1033,7 +1083,12 @@ function startSegment(ctx,clip,auto=true){
  ctx.playRequestedAt=auto?performance.now():0;ctx.lastVideoTime=clip.start;ctx.stallNotice=false;$('retryVideo').hidden=true
  playerStatus(auto?'Nếu video chưa chạy, chạm nút ▶ của YouTube.':'Chạm ▶ để xem đoạn đã chọn.')
  try{
-  if(auto)player.loadVideoById(apiArgs(ctx,ctx.run))
+  if(auto){
+   ctx.mutedAttempt=ctx.firstPlay&&ctx.kind==='row'&&navigator.maxTouchPoints>0
+   ctx.firstPlay=false
+   if(ctx.mutedAttempt){player.mute();$('soundOn').hidden=false}
+   player.loadVideoById(apiArgs(ctx,ctx.run))
+  }
   else player.cueVideoById(apiArgs(ctx,ctx.run))
   applyVideoRate(ctx)
  }catch{playerStatus('Không điều khiển được trình phát. Hãy thử lại hoặc mở video gốc.')}
@@ -1066,6 +1121,7 @@ function monitorPlayer(ctx){
  $('videoReadout').textContent=videoTime(current)+(duration?' / '+videoTime(duration):'')
  try{
   const state=player.getPlayerState(),run=ctx.run,now=performance.now()
+  if(state===1)$('soundOn').hidden=!player.isMuted()
   // Distinguish a ready iframe from an actual video that has started advancing.
   if(Math.abs(current-(ctx.lastVideoTime??current))>0.05){
    ctx.lastVideoTime=current;ctx.playRequestedAt=state===1||state===3?now:0
@@ -1101,7 +1157,7 @@ function playerErrorMessage(code){
  return 'YouTube không phát được video này (mã '+code+'). Hãy mở video gốc hoặc kiểm tra link.'
 }
 async function mountPlayer(ctx,auto){
- destroyPlayer('Đang tải YouTube…')
+ destroyPlayer('Đang tải YouTube…');ctx.firstPlay=true
  const generation=playerGeneration
  playerStatus('Đang kết nối YouTube…')
  playerReadyTimer=setTimeout(()=>{
@@ -1132,7 +1188,14 @@ async function mountPlayer(ctx,auto){
      if(ctx!==clipContext||generation!==playerGeneration)return
      clearInterval(playerTimer);clearTimeout(playerReadyTimer);playerTimer=playerReadyTimer=0;playerReady=false;ctx.run=null;setVideoControls();$('retryVideo').hidden=false;playerStatus(playerErrorMessage(e.data))
     },
-    onAutoplayBlocked:()=>{if(ctx===clipContext&&generation===playerGeneration){$('retryVideo').hidden=false;playerStatus('Chạm nút ▶ của YouTube để bắt đầu phát.')}}
+    onAutoplayBlocked:()=>{
+     if(ctx!==clipContext||generation!==playerGeneration||!playerReady)return
+     if(ctx.run&&!ctx.mutedAttempt){
+      ctx.mutedAttempt=true;player.mute();$('soundOn').hidden=false
+      player.loadVideoById(apiArgs(ctx,ctx.run));return
+     }
+     playerStatus('Trình duyệt đã chặn tự phát. Chạm ▶ để xem đoạn đã lưu.')
+    }
    }
   })
  }catch(err){
@@ -1216,7 +1279,7 @@ function cleanClip(){
 }
 function closeClip(){if($('clipDialog').open)$('clipDialog').close();cleanClip()}
 $('clipClose').onclick=()=>closeClip()
-$('retryVideo').onclick=()=>{if(clipContext?.source){clipContext.run=null;mountPlayer(clipContext,false)}}
+$('retryVideo').onclick=()=>{if(clipContext?.source){clipContext.run=null;mountPlayer(clipContext,!!clipContext.row)}}
 $('clipDialog').onclose=()=>{if(!$('clipDialog').open)cleanClip()}
 $('clipSource').onchange=e=>{
  const ctx=clipContext;if(!ctx||ctx.viewOnly)return
@@ -1364,7 +1427,7 @@ function syncPhase(s,phase,message,wait=120000){
  s.phase=phase;s.deadline=wait?Date.now()+wait:0;syncStatus(message)
 }
 function syncBlocked(){
- return active||editingList||libraryEdit||paintSource||['clipDialog','sourceDialog','naming','time'].some(id=>$(id).open)||
+ return active||editingList||libraryEdit||paintSource||['taskPicker','clipDialog','sourceDialog','naming','time'].some(id=>$(id).open)||
  !!document.activeElement?.matches?.('#rows textarea')
 }
 function applySyncSnapshot(raw,initial=false){
